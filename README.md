@@ -2,7 +2,7 @@
 
 Simulación por agentes de la economía de un juego F2P: ajustas las palancas de monetización (tienda, gacha con pity, pase de batalla, anuncios con recompensa) y ves cómo cambian la retención, la conversión y los ingresos de una cohorte de 10.000 jugadores durante 90 días, con rangos de Monte Carlo.
 
-Estado: motor y modelo de referencia listos; prototipo navegable de la pantalla principal en `prototipo/`.
+Estado: motor y modelo de referencia listos; aplicación web en `web/`, lista para publicar en Vercel.
 
 ## Estructura
 
@@ -12,11 +12,30 @@ Estado: motor y modelo de referencia listos; prototipo navegable de la pantalla 
 | `modelo.py` | El mismo modelo en Python (NumPy). Es la fuente de verdad del modelo. |
 | `engine/` | Motor en TypeScript para la web, sin dependencias en tiempo de ejecución. |
 | `scripts/exportar_referencia.py` | Genera los resultados de referencia que usan las pruebas de paridad. |
+| `web/` | La aplicación web (Vite + TypeScript, sin framework). Usa el motor de `engine/` directamente. |
 | `prototipo/` | Prototipo navegable de la pantalla principal: `plantilla.html` + motor incrustado con `npm run build` → `pantalla-principal.html` (un solo archivo, sin servidor). |
 
 ## El modelo en una frase
 
 Cada jugador recibe al instalar un segmento latente (no pagador, minnow, dolphin, whale). Cada día abandona con una probabilidad que sale de una curva de retención de ley de potencia, R(t) = R1 · t^-b, calibrada con D1/D7/D30 públicos (GameAnalytics 2026), multiplicada por su segmento y por el efecto de las palancas. Si sigue activo, ve anuncios, compra en la tienda, compra el pase o tira en el gacha según su segmento. Los supuestos y sus fuentes están en el notebook.
+
+## Aplicación web
+
+```bash
+cd web
+npm install
+npm run dev       # http://localhost:5173
+npm test          # pruebas de la lógica de la interfaz
+npm run build     # compila a web/dist
+```
+
+- La simulación corre en un *Web Worker* para que la página no se congele: mientras arrastras un control hace 15 repeticiones y al soltarlo, 50.
+- Toda la comparación A vs B va en la URL (`?a.gachaPity=70&b.adsTope=4`), así que copiar el enlace basta para compartirla. Solo se guardan los valores distintos de los de por defecto.
+- Glosario: los términos subrayados abren su definición; la lista completa está al final de la página (`web/src/glosario.ts`).
+
+### Publicar en Vercel
+
+`vercel.json` en la raíz ya indica cómo compilar (`cd web && npm ci && npm run build`, salida `web/dist`). Basta con importar el repositorio en Vercel **sin cambiar el directorio raíz**: la web importa el motor desde `../engine`, así que Vercel necesita el repositorio entero. No hace falta ninguna variable de entorno.
 
 ## Motor TypeScript
 

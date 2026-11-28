@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de economía F2P</title>
+<meta name="description" content="Prueba decisiones de monetización de un juego free-to-play (tienda, gacha, pase de batalla, anuncios) y mira cómo cambian la retención y los ingresos de 10.000 jugadores simulados.">
+<meta property="og:title" content="Simulador de economía F2P">
+<meta property="og:description" content="Mueve las palancas de monetización de un juego gratuito y compara dos versiones con una simulación de 10.000 jugadores.">
+<meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f151b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f7b6c'/%3E%3Cpath d='M7 23 L13 15 L18 19 L25 9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="top-row">
+      <div>
+        <div class="eyebrow">Diseño de juegos · Monetización · Data science</div>
+        <h1>Simulador de economía F2P</h1>
+        <p class="intro">Los juegos <button class="term" data-g="f2p">free-to-play</button> se pueden descargar gratis y ganan dinero con compras dentro del juego y con anuncios. Aquí pruebas decisiones de diseño, como el precio de la tienda o cuántos anuncios mostrar, y ves qué pasaría con 10.000 jugadores durante 3 meses.</p>
+      </div>
+      <a class="chip" href="#glosario">¿Alguna palabra rara? Ver glosario</a>
+    </div>
+    <ol class="guia">
+      <li><b>Prepara dos versiones del juego</b>A es la versión de partida. En B cambias lo que quieras probar.</li>
+      <li><b>Mueve las palancas</b>Cada control es una decisión de diseño: precios, premios, anuncios… Los resultados se recalculan solos.</li>
+      <li><b>Compara los resultados</b>Verde significa que B mejora a A; rojo, que empeora. Gris: la diferencia es tan pequeña que podría ser casualidad.</li>
+    </ol>
+  </header>
+
+  <div class="resumen" id="resumen" aria-live="polite"></div>
+
+  <div class="mini-kpis">
+    <div>Ingresos por jugador <b id="mk-arpu">–</b></div>
+    <div>Pagan <b id="mk-conv">–</b></div>
+    <div>Siguen al mes <b id="mk-d30">–</b></div>
+    <a href="#palancas">Palancas ↓</a>
+  </div>
+
+  <div class="main">
+    <aside class="palancas" id="palancas" data-editando="A" aria-label="Palancas de monetización">
+      <div class="pal-head">
+        <div>
+          <h2>Palancas</h2>
+          <p>Elige qué versión estás editando y mueve los controles.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Versión que editas">
+          <button type="button" id="ed-a" aria-pressed="true"><span class="dot a"></span>Versión A</button>
+          <button type="button" id="ed-b" aria-pressed="false"><span class="dot b"></span>Versión B</button>
+        </div>
+        <div class="pal-actions">
+          <label class="switch"><input type="checkbox" id="comparar" checked> Comparar con B</label>
+          <button type="button" class="linkbtn" id="copiar">Igualar B a A</button>
+          <button type="button" class="linkbtn" id="compartir">Copiar enlace</button>
+        </div>
+      </div>
+      <div id="grupos"></div>
+    </aside>
+
+    <section class="resultados">
+      <div class="bloque">
+        <div class="bloque-h"><h2>Dinero</h2><p>Cuánto gana el juego en sus primeros 90 días.</p></div>
+        <div class="kpis" id="kpis-dinero"></div>
+      </div>
+      <div class="bloque">
+        <div class="bloque-h"><h2>Jugadores que se quedan</h2><p>De cada 100 personas que instalan el juego, cuántas siguen jugando.</p></div>
+        <div class="kpis" id="kpis-ret"></div>
+      </div>
+
+      <article class="card">
+        <div class="card-h">
+          <div>
+            <h2>Cuántos siguen jugando, día a día</h2>
+            <p>La mayoría abandona en los primeros días; por eso el eje vertical está comprimido (<button class="term" data-g="log">escala logarítmica</button>) para que se vea bien el final.</p>
+          </div>
+          <div class="leyenda" id="ley-ret"></div>
+        </div>
+        <div class="chart" id="ch-ret"></div>
+        <p class="lectura">la línea es el resultado más probable y la sombra, el <button class="term" data-g="rango">rango probable</button>. Los círculos son datos reales de juegos móviles (<button class="term" data-g="benchmark">benchmark</button>).</p>
+      </article>
+
+      <div class="fila2">
+        <article class="card">
+          <div class="card-h">
+            <div>
+              <h2>De dónde sale el dinero</h2>
+              <p>Ingresos por jugador en 90 días, repartidos por tipo de ingreso.</p>
+            </div>
+          </div>
+          <div class="leyenda">
+            <span><i class="dot" style="background:var(--src-tienda)"></i>Tienda</span>
+            <span><i class="dot" style="background:var(--src-gacha)"></i><button class="term" data-g="gacha">Gacha</button></span>
+            <span><i class="dot" style="background:var(--src-pase)"></i><button class="term" data-g="pase">Pase de batalla</button></span>
+            <span><i class="dot" style="background:var(--src-ads)"></i>Anuncios</span>
+          </div>
+          <div class="barras" id="ch-fuentes"></div>
+          <p class="lectura">cuanto más larga la barra, más gana el juego por cada persona que lo instala.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-h">
+            <div>
+              <h2>Quién paga</h2>
+              <p>Muy pocos jugadores aportan casi todo el dinero.</p>
+            </div>
+          </div>
+          <div class="quien" id="ch-quien"></div>
+        </article>
+      </div>
+
+      <div class="fila2">
+        <article class="card">
+          <div class="card-h">
+            <div>
+              <h2>¿Es una monetización agresiva?</h2>
+              <p>Avisa cuando el diseño presiona demasiado para pagar o ver anuncios. Cuanto más alto, más riesgo de molestar a los jugadores.</p>
+            </div>
+          </div>
+          <div id="etica"></div>
+          <div class="provisional">Cálculo provisional: se ajustará con el análisis de reseñas de jugadores en Steam.</div>
+        </article>
+
+        <article class="card como">
+          <div class="card-h"><h2>Cómo funciona por dentro</h2></div>
+          <ol>
+            <li>Cada jugador virtual empieza con un perfil: la mayoría nunca paga y unos pocos gastan mucho (ver <button class="term" data-g="segmentos">tipos de jugador</button>).</li>
+            <li>Cada día, cada jugador puede abandonar. La probabilidad sale de datos reales de juegos móviles y cambia con tus decisiones.</li>
+            <li>Si sigue jugando, puede ver anuncios, comprar en la tienda, comprar el pase o tirar en el gacha, según su perfil y su presupuesto.</li>
+            <li>Todo se repite 50 veces con distinta suerte (<button class="term" data-g="montecarlo">Monte Carlo</button>) para dar un rango y no un único número.</li>
+          </ol>
+          <p class="estado" id="estado"></p>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <section class="glosario" id="glosario" aria-labelledby="glo-h">
+    <div class="card-h"><div><h2 id="glo-h">Glosario</h2><p>Las palabras subrayadas con puntos se explican aquí. También puedes tocarlas para ver su definición.</p></div></div>
+    <dl id="glo-lista"></dl>
+  </section>
+</div>
+<footer class="pie">
+  <p>Un proyecto de Ignacio Egea. El modelo, sus supuestos y las fuentes están documentados en el notebook del repositorio.</p>
+  <p class="estado" id="aviso-copia" role="status"></p>
+</footer>
+<div id="pop" role="tooltip" hidden></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
