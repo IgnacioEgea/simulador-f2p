@@ -35,7 +35,7 @@ npm run build     # compila a web/dist
 
 ### Publicar en Vercel
 
-`vercel.json` en la raíz ya indica cómo compilar (`cd web && npm ci && npm run build`, salida `web/dist`). Basta con importar el repositorio en Vercel **sin cambiar el directorio raíz**: la web importa el motor desde `../engine`, así que Vercel necesita el repositorio entero. No hace falta ninguna variable de entorno.
+En Vercel, al importar el repositorio, pon **Root Directory = `web`** y deja activada la opción de incluir archivos de fuera de ese directorio (viene activada por defecto): la web importa el motor desde `../engine`. `web/vercel.json` fija el resto (Vite, `npm ci`, `npm run build`, salida `dist`). No hace falta ninguna variable de entorno.
 
 ## Motor TypeScript
 
