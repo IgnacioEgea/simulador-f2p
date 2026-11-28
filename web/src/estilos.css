@@ -44,6 +44,9 @@ img { max-width: 100% }
 [hidden] { display: none !important }
 .pie { max-width: 1320px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 32px; color: var(--ink-3); font-size: 12px; display: grid; gap: 4px }
 .copiado { color: var(--ok) }
+.pie .autor { font-size: 13px; color: var(--ink-2) }
+.pie a { color: inherit; text-underline-offset: 2px }
+.pie a:hover { color: var(--a) }
 
 
 body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--f-text); }
