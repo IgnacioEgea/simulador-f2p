@@ -1,0 +1,543 @@
+<title>Simulador de economía F2P</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: panel de palancas a la izquierda (cabina de mando), resultados a la derecha; en móvil, barra de KPIs fija arriba y palancas debajo de los gráficos. */
+:root {
+  --bg: #eef1f4;          /* gris azulado muy claro */
+  --panel: #ffffff;
+  --ink: #16202b;
+  --ink-2: #4f5d6b;
+  --ink-3: #7d8996;
+  --line: #d9dfe6;
+  --line-2: #e8ecf1;
+  --a: #0f7b6c;           /* escenario A: jade */
+  --a-soft: rgba(15,123,108,.14);
+  --b: #c8492f;           /* escenario B: bermellón apagado */
+  --b-soft: rgba(200,73,47,.13);
+  --src-tienda: #3c7fb1;
+  --src-gacha: #8458cf;
+  --src-pase: #c48f1f;
+  --src-ads: #8a95a3;
+  --ok: #2f8a4f;
+  --warn: #c07a12;
+  --bad: #c03a2b;
+  --focus: #2b6cb0;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f151b; --panel: #172029; --ink: #e7edf3; --ink-2: #aab6c2; --ink-3: #7c8a97; --line: #2a3642; --line-2: #212b35;
+  --a: #3cc2ad; --a-soft: rgba(60,194,173,.16); --b: #f07d5f; --b-soft: rgba(240,125,95,.15);
+  --src-tienda: #6aa9db; --src-gacha: #ad8af0; --src-pase: #e0b24a; --src-ads: #8e99a6;
+  --ok: #5cc17d; --warn: #e6a53c; --bad: #f0715f; --focus: #7fb2ef; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f151b; --panel: #172029; --ink: #e7edf3; --ink-2: #aab6c2; --ink-3: #7c8a97; --line: #2a3642; --line-2: #212b35;
+  --a: #3cc2ad; --a-soft: rgba(60,194,173,.16); --b: #f07d5f; --b-soft: rgba(240,125,95,.15);
+  --src-tienda: #6aa9db; --src-gacha: #ad8af0; --src-pase: #e0b24a; --src-ads: #8e99a6;
+  --ok: #5cc17d; --warn: #e6a53c; --bad: #f0715f; --focus: #7fb2ef; color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--f-text); }
+.wrap { max-width: 1320px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; display: grid; gap: 20px }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; letter-spacing: -.01em }
+.num { font-family: var(--f-data); font-variant-numeric: tabular-nums }
+.eyebrow { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600 }
+button, input, select { font: inherit; color: inherit }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }
+
+/* Cabecera */
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px }
+.top h1 { font-size: clamp(24px, 3vw, 32px); font-weight: 700 }
+.top p { margin: 4px 0 0; color: var(--ink-2); max-width: 62ch }
+.meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--ink-2); white-space: nowrap }
+.chip b { color: var(--ink); font-weight: 600 }
+select.chip { padding-right: 8px }
+
+/* Rejilla principal */
+.main { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start }
+@media (max-width: 960px) { .main { grid-template-columns: minmax(0, 1fr) } .palancas { order: 2 } .resultados { order: 1 } }
+
+/* Panel de palancas */
+.palancas { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); max-height: calc(100vh - 24px); overflow: auto }
+@media (max-width: 960px) { .palancas { position: static; max-height: none } }
+.pal-head { padding: 14px 16px 12px; border-bottom: 1px solid var(--line-2); display: grid; gap: 10px; position: sticky; top: 0; background: var(--panel); z-index: 2 }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 8px; padding: 3px; gap: 3px }
+.seg button { border: 0; border-radius: 6px; padding: 7px 8px; background: transparent; cursor: pointer; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--ink-2) }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08) }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none }
+.dot.a { background: var(--a) } .dot.b { background: var(--b) }
+.pal-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px }
+.linkbtn { border: 0; background: none; color: var(--ink-2); cursor: pointer; padding: 2px 0; text-decoration: underline; text-underline-offset: 3px }
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--ink-2) }
+.switch input { accent-color: var(--b); width: 16px; height: 16px }
+
+.grupo { padding: 14px 16px 6px; border-bottom: 1px solid var(--line-2) }
+.grupo:last-child { border-bottom: 0 }
+.grupo h3 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 2px }
+.grupo h3 .sw { width: 10px; height: 10px; border-radius: 3px }
+.grupo .nota { color: var(--ink-3); font-size: 12px; margin: 0 0 8px }
+.pal { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0 10px; align-items: baseline }
+.pal label { font-weight: 500 }
+.pal output { font-family: var(--f-data); font-variant-numeric: tabular-nums; font-size: 13px; color: var(--ink) }
+.pal output .otro { color: var(--ink-3); font-size: 11px; margin-left: 6px }
+.pal input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--a); margin: 4px 0 0 }
+.palancas[data-editando="B"] .pal input[type=range] { accent-color: var(--b) }
+.pal .ayuda { grid-column: 1 / -1; color: var(--ink-3); font-size: 12px }
+.pal.cambiada label::after { content: "•"; color: var(--b); margin-left: 6px }
+.derivado { font-size: 12px; color: var(--ink-2); background: var(--bg); border-radius: 6px; padding: 6px 8px; margin: 0 0 10px }
+
+/* Resultados */
+.resultados { display: grid; gap: 20px; min-width: 0 }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+@media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 4px; min-width: 0 }
+.kpi .t { display: flex; justify-content: space-between; gap: 2px 8px; align-items: baseline; flex-wrap: wrap }
+@media (max-width: 640px) { .kpi .t .rango { display: none } }
+.kpi .v { font-family: var(--f-display); font-size: clamp(22px, 2.6vw, 30px); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap }
+.kpi .v small { font-family: var(--f-text); font-size: 12px; font-weight: 500; color: var(--ink-3) }
+.kpi .rango { font-size: 12px; color: var(--ink-3) }
+.kpi .bline { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2) }
+.delta { font-family: var(--f-data); font-size: 12px; font-weight: 500; padding: 1px 6px; border-radius: 4px; white-space: nowrap }
+.delta.up { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent) }
+.delta.down { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent) }
+.delta.flat { color: var(--ink-3); background: var(--line-2) }
+.delta.ruido { opacity: .65 }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; min-width: 0; align-content: start }
+.card-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap }
+.card-h h2 { font-size: 18px; font-weight: 700 }
+.card-h p { margin: 2px 0 0; color: var(--ink-2); font-size: 13px; max-width: 60ch }
+.leyenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); align-items: center }
+.leyenda span { display: inline-flex; gap: 6px; align-items: center }
+.leyenda .bench { width: 8px; height: 8px; border: 1.5px solid var(--ink); border-radius: 50%; display: inline-block }
+.chart { width: 100%; min-width: 0 }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible }
+.chart text { font-family: var(--f-data); font-size: 11px; fill: var(--ink-3) }
+
+.fila2 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px }
+@media (max-width: 1100px) { .fila2 { grid-template-columns: minmax(0, 1fr) } }
+
+.barras { display: grid; gap: 10px }
+.barra { display: grid; grid-template-columns: 28px minmax(0, 1fr) 72px; gap: 10px; align-items: center }
+.barra .lab { font-weight: 700; display: flex; align-items: center; gap: 5px; font-size: 13px }
+.track { height: 30px; display: flex; border-radius: 6px; overflow: hidden; background: var(--line-2) }
+.track > div { height: 100%; display: flex; align-items: center; padding: 0 6px; font-size: 11px; color: #fff; font-family: var(--f-data); white-space: nowrap; overflow: hidden; min-width: 0; transition: width .25s ease }
+.barra .tot { text-align: right; font-family: var(--f-data); font-variant-numeric: tabular-nums; font-size: 13px }
+.escala { display: grid; grid-template-columns: 28px minmax(0, 1fr) 72px; gap: 10px; font-size: 11px; color: var(--ink-3) }
+
+.quien { display: grid; gap: 14px }
+.quien-fila { display: grid; gap: 4px }
+.quien-fila .lab { font-size: 12px; color: var(--ink-2); display: flex; justify-content: space-between; gap: 8px }
+.pila { display: flex; height: 26px; border-radius: 6px; overflow: hidden; gap: 2px; background: var(--panel) }
+.pila > div { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-family: var(--f-data); color: #fff; overflow: hidden; white-space: nowrap; min-width: 3px; transition: flex-basis .25s ease }
+.s0 { background: #9aa6b2 } .s1 { background: #6b8fb0 } .s2 { background: #4d6f99 } .s3 { background: #26405f }
+:root[data-theme="dark"] .s3 { background: #8fb3dd; color: #0f151b !important }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .s3 { background: #8fb3dd } :root:not([data-theme="light"]) .s3 { color: #0f151b !important } }
+.titular { font-family: var(--f-display); font-size: 20px; font-weight: 700; line-height: 1.25 }
+.titular em { font-style: normal; color: var(--a) }
+
+.etica { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center }
+.medidor { width: 96px; height: 96px; position: relative }
+.medidor svg { width: 100%; height: 100% }
+.medidor .val { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--f-display); font-size: 24px; font-weight: 700 }
+.factores { display: grid; gap: 6px; font-size: 12px }
+.factor { display: grid; grid-template-columns: minmax(0, 1fr) 90px 28px; gap: 8px; align-items: center; color: var(--ink-2) }
+.factor .mini { height: 6px; background: var(--line-2); border-radius: 3px; overflow: hidden }
+.factor .mini > div { height: 100%; background: var(--warn) }
+@media (max-width: 520px) { .etica { grid-template-columns: minmax(0, 1fr); justify-items: start } .factor { grid-template-columns: minmax(0, 1fr) 64px 24px } }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px }
+.pill.mod { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent) }
+.pill.alta { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent) }
+.pill.muy { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent) }
+.provisional { font-size: 11px; color: var(--ink-3); border: 1px dashed var(--line); border-radius: 6px; padding: 6px 8px }
+
+.como { color: var(--ink-2); font-size: 13px; display: grid; gap: 8px }
+.como ul { margin: 0; padding-left: 18px; display: grid; gap: 4px }
+.estado { font-size: 12px; color: var(--ink-3) }
+.calc .estado::before { content: "Calculando…" }
+
+/* Barra fija de KPIs en móvil */
+.mini-kpis { display: none }
+@media (max-width: 960px) {
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel) }
+  .mini-kpis { display: flex; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 12px; gap: 14px; justify-content: space-between; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.06) }
+  .mini-kpis div { display: grid }
+  .mini-kpis b { font-family: var(--f-data); font-size: 14px }
+  .mini-kpis a { align-self: center; color: var(--ink); font-weight: 600; text-decoration: none; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; white-space: nowrap }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Prototipo · Paso 7</div>
+      <h1>Simulador de economía F2P</h1>
+      <p>Mueve las palancas de monetización y mira cómo cambian la retención y los ingresos de 10.000 jugadores durante 90 días. Cada cifra es la mediana de 50 simulaciones; el rango gris es el intervalo P10–P90.</p>
+    </div>
+    <div class="meta">
+      <select class="chip" id="plantilla" aria-label="Plantilla de juego">
+        <option>Plantilla: RPG gacha</option>
+        <option disabled>Puzle móvil (próximamente)</option>
+        <option disabled>Shooter con pase (próximamente)</option>
+      </select>
+      <span class="chip">Retención base: <b>GameAnalytics 2026</b>, cuartil superior</span>
+    </div>
+  </header>
+
+  <div class="mini-kpis">
+    <div>ARPU 90 d <b id="mk-arpu">–</b></div>
+    <div>Conversión <b id="mk-conv">–</b></div>
+    <div>D30 <b id="mk-d30">–</b></div>
+    <a href="#palancas">Palancas ↓</a>
+  </div>
+
+  <div class="main">
+    <aside class="palancas" id="palancas" data-editando="A" aria-label="Palancas de monetización">
+      <div class="pal-head">
+        <div class="seg" role="group" aria-label="Escenario que editas">
+          <button type="button" id="ed-a" aria-pressed="true"><span class="dot a"></span>Escenario A</button>
+          <button type="button" id="ed-b" aria-pressed="false"><span class="dot b"></span>Escenario B</button>
+        </div>
+        <div class="pal-actions">
+          <label class="switch"><input type="checkbox" id="comparar" checked> Comparar A y B</label>
+          <button type="button" class="linkbtn" id="copiar">Copiar A en B</button>
+        </div>
+      </div>
+      <div id="grupos"></div>
+    </aside>
+
+    <section class="resultados" aria-live="polite">
+      <div class="kpis" id="kpis"></div>
+
+      <article class="card">
+        <div class="card-h">
+          <div>
+            <h2>Retención por día</h2>
+            <p>Porcentaje de instalados que siguen jugando. Escala logarítmica: cada línea horizontal multiplica por 3.</p>
+          </div>
+          <div class="leyenda" id="ley-ret"></div>
+        </div>
+        <div class="chart" id="ch-ret"></div>
+      </article>
+
+      <div class="fila2">
+        <article class="card">
+          <div class="card-h">
+            <div>
+              <h2>De dónde sale el dinero</h2>
+              <p>Ingresos por jugador instalado en 90 días, por fuente.</p>
+            </div>
+            <div class="leyenda">
+              <span><i class="dot" style="background:var(--src-tienda)"></i>Tienda</span>
+              <span><i class="dot" style="background:var(--src-gacha)"></i>Gacha</span>
+              <span><i class="dot" style="background:var(--src-pase)"></i>Pase</span>
+              <span><i class="dot" style="background:var(--src-ads)"></i>Anuncios</span>
+            </div>
+          </div>
+          <div class="barras" id="ch-fuentes"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-h">
+            <div>
+              <h2>Quién paga</h2>
+              <p>Reparto de jugadores frente a reparto de ingresos, por segmento.</p>
+            </div>
+          </div>
+          <div class="quien" id="ch-quien"></div>
+        </article>
+      </div>
+
+      <div class="fila2">
+        <article class="card">
+          <div class="card-h">
+            <div>
+              <h2>Agresividad de la monetización</h2>
+              <p>Cuánto se acerca la configuración a patrones de presión de pago.</p>
+            </div>
+          </div>
+          <div id="etica"></div>
+          <div class="provisional">Fórmula provisional. Se calibrará con el análisis de reseñas de Steam (quejas de pay-to-win, gachas y precios).</div>
+        </article>
+
+        <article class="card como">
+          <div class="card-h"><h2>Cómo funciona</h2></div>
+          <ul>
+            <li>Cada jugador nace con un perfil fijo: no pagador (96,5 %), minnow, dolphin o whale.</li>
+            <li>Cada día abandona con una probabilidad que sale de una curva de retención calibrada con datos públicos y que las palancas suben o bajan.</li>
+            <li>Si sigue jugando, ve anuncios, compra en la tienda, compra el pase o tira en el gacha según su perfil y su presupuesto mensual.</li>
+            <li>Los supuestos sin fuente están marcados en el notebook, con su análisis de sensibilidad.</li>
+          </ul>
+          <div class="estado" id="estado"></div>
+        </article>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>/*MOTOR*/</script>
+<script>
+(() => {
+  const { calibrar, monteCarlo, resumir, percentil, PALANCAS_DEFECTO, SEGMENTOS_DEFECTO, FUENTES } = F2P;
+  const { r1, b } = calibrar();
+
+  // ---------- Definición de palancas ----------
+  const eur = (v, d = 2) => v.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d }) + " €";
+  const pct = (v, d = 1) => (v * 100).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d }) + " %";
+  const GRUPOS = [
+    { id: "tienda", nombre: "Tienda", color: "var(--src-tienda)", nota: "Paquetes de compra directa.", palancas: [
+      { k: "precio", nombre: "Nivel de precios", min: 0.5, max: 2, step: 0.05, fmt: v => "×" + v.toFixed(2).replace(".", ","), ayuda: "1 = precio de referencia. Los whales reaccionan menos al precio que los minnows." },
+    ]},
+    { id: "gacha", nombre: "Gacha con pity", color: "var(--src-gacha)", nota: "Banner con un premio destacado.", derivado: true, palancas: [
+      { k: "gachaP", nombre: "Probabilidad del premio", min: 0.001, max: 0.02, step: 0.0005, fmt: v => pct(v, 2) },
+      { k: "gachaPity", nombre: "Pity (premio garantizado)", min: 20, max: 200, step: 5, fmt: v => v + " tiradas" },
+      { k: "gachaCoste", nombre: "Coste por tirada", min: 0.5, max: 5, step: 0.25, fmt: v => eur(v) },
+      { k: "gachaCada", nombre: "Banner nuevo cada", min: 7, max: 42, step: 1, fmt: v => v + " días", ayuda: "El presupuesto de gacha es mensual: más banners lo reparten, no lo multiplican." },
+    ]},
+    { id: "pase", nombre: "Pase de batalla", color: "var(--src-pase)", nota: "Temporadas con recompensas por jugar.", palancas: [
+      { k: "pasePrecio", nombre: "Precio", min: 2, max: 25, step: 1, fmt: v => eur(v, 0) },
+      { k: "paseDias", nombre: "Duración de temporada", min: 14, max: 60, step: 1, fmt: v => v + " días" },
+      { k: "paseValor", nombre: "Valor de las recompensas", min: 0.5, max: 2, step: 0.1, fmt: v => "×" + v.toFixed(1).replace(".", ",") },
+    ]},
+    { id: "ads", nombre: "Anuncios con recompensa", color: "var(--src-ads)", nota: "Vídeos opcionales a cambio de recursos.", palancas: [
+      { k: "adsTope", nombre: "Anuncios ofrecidos al día", min: 0, max: 8, step: 1, fmt: v => String(v), ayuda: "Los no pagadores aceptan hasta 3; ofrecer más sube el abandono." },
+      { k: "adsEcpm", nombre: "Ingreso por 1.000 vistas", min: 1, max: 25, step: 0.5, fmt: v => eur(v, 1), ayuda: "6,7 € = Android midcore (TopOn, 1.er semestre 2025)." },
+    ]},
+  ];
+  const TODAS = GRUPOS.flatMap(g => g.palancas);
+
+  // ---------- Estado ----------
+  const estado = {
+    editando: "A",
+    comparar: true,
+    A: { ...PALANCAS_DEFECTO },
+    B: { ...PALANCAS_DEFECTO, gachaCada: 14, gachaPity: 70, adsTope: 4 }, // ejemplo de partida
+    res: { A: null, B: null },
+  };
+
+  // ---------- Panel de palancas ----------
+  const $ = id => document.getElementById(id);
+  const gruposEl = $("grupos");
+  gruposEl.innerHTML = GRUPOS.map(g => `
+    <section class="grupo" aria-labelledby="g-${g.id}">
+      <h3 id="g-${g.id}"><span class="sw" style="background:${g.color}"></span>${g.nombre}</h3>
+      <p class="nota">${g.nota}</p>
+      ${g.derivado ? '<p class="derivado" id="gacha-der"></p>' : ""}
+      ${g.palancas.map(p => `
+        <div class="pal" id="row-${p.k}">
+          <label for="in-${p.k}">${p.nombre}</label>
+          <output id="out-${p.k}" for="in-${p.k}"></output>
+          <input type="range" id="in-${p.k}" min="${p.min}" max="${p.max}" step="${p.step}">
+          ${p.ayuda ? `<span class="ayuda">${p.ayuda}</span>` : ""}
+        </div>`).join("")}
+    </section>`).join("");
+
+  function pintarPalancas() {
+    const ed = estado.editando, otro = ed === "A" ? "B" : "A";
+    $("palancas").dataset.editando = ed;
+    $("ed-a").setAttribute("aria-pressed", ed === "A");
+    $("ed-b").setAttribute("aria-pressed", ed === "B");
+    for (const p of TODAS) {
+      const v = estado[ed][p.k], vo = estado[otro][p.k];
+      $("in-" + p.k).value = v;
+      const distinto = estado.comparar && v !== vo;
+      $("out-" + p.k).innerHTML = p.fmt(v) + (distinto ? `<span class="otro">${otro}: ${p.fmt(vo)}</span>` : "");
+      $("row-" + p.k).classList.toggle("cambiada", distinto);
+    }
+    const pl = estado[ed];
+    const esperado = pl.gachaCoste * (1 - Math.pow(1 - pl.gachaP, pl.gachaPity)) / pl.gachaP;
+    $("gacha-der").innerHTML = `Premio: <b class="num">${eur(esperado, 0)}</b> de media, <b class="num">${eur(pl.gachaCoste * pl.gachaPity, 0)}</b> como máximo.`;
+  }
+
+  // ---------- Simulación ----------
+  let pendiente = null;
+  function programar(runs) {
+    clearTimeout(pendiente);
+    document.body.classList.add("calc");
+    pendiente = setTimeout(() => calcular(runs), runs < 50 ? 30 : 120);
+  }
+  function correr(pl, runs) {
+    const res = monteCarlo({ r1, b, palancas: pl, n: 10000 }, runs);
+    const r = resumir(res);
+    // reparto de ingresos por segmento (mediana de cada segmento, normalizada)
+    const porSeg = [0, 1, 2, 3].map(s => percentil(res.map(x => x.ingresosSeg.reduce((t, f) => t + f[s], 0)), 50));
+    const tot = porSeg.reduce((a, c) => a + c, 0) || 1;
+    r.repartoIngresos = porSeg.map(v => v / tot);
+    return r;
+  }
+  function calcular(runs) {
+    const t0 = performance.now();
+    estado.res.A = correr(estado.A, runs);
+    estado.res.B = estado.comparar ? correr(estado.B, runs) : null;
+    const ms = performance.now() - t0;
+    document.body.classList.remove("calc");
+    $("estado").textContent = `Última simulación: ${runs} ejecuciones × 10.000 jugadores × 90 días por escenario, en ${Math.round(ms)} ms.`;
+    pintarResultados();
+    if (runs < 50) programar(50);
+  }
+
+  // ---------- KPIs ----------
+  const KPIS = [
+    { id: "arpu", nombre: "ARPU 90 días", get: r => r.arpu, fmt: v => eur(v), ayuda: "ingresos / instalados" },
+    { id: "conv", nombre: "Conversión", get: r => r.conversion, fmt: v => pct(v, 2), ayuda: "instalados que pagan algo" },
+    { id: "arppu", nombre: "ARPPU", get: r => r.arppu, fmt: v => eur(v, 0), ayuda: "gasto por pagador" },
+    { id: "d1", nombre: "Retención D1", get: r => r.retencion[0], fmt: v => pct(v, 1) },
+    { id: "d7", nombre: "Retención D7", get: r => r.retencion[6], fmt: v => pct(v, 2) },
+    { id: "d30", nombre: "Retención D30", get: r => r.retencion[29], fmt: v => pct(v, 2) },
+  ];
+  function delta(a, b, rangoA) {
+    const d = a.p50 ? (b.p50 - a.p50) / a.p50 : 0;
+    const ancho = a.p50 ? (rangoA.p90 - rangoA.p10) / a.p50 / 2 : 0;
+    const cls = Math.abs(d) < 0.005 ? "flat" : d > 0 ? "up" : "down";
+    const ruido = Math.abs(d) < ancho * 0.5; // cambio pequeño frente a la variabilidad
+    const txt = (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 }) + " %";
+    return `<span class="delta ${cls}${ruido ? " ruido" : ""}" title="${ruido ? "Diferencia dentro del ruido de la simulación" : "Diferencia de B frente a A"}">${txt}</span>`;
+  }
+  function pintarKpis() {
+    const { A, B } = estado.res;
+    $("kpis").innerHTML = KPIS.map(k => {
+      const a = k.get(A), bb = B && k.get(B);
+      return `<div class="kpi">
+        <div class="t"><span class="eyebrow">${k.nombre}</span>${k.ayuda ? `<span class="rango">${k.ayuda}</span>` : ""}</div>
+        <div class="v"><span style="color:var(--a)">${k.fmt(a.p50)}</span></div>
+        <div class="rango num">P10–P90: ${k.fmt(a.p10)} – ${k.fmt(a.p90)}</div>
+        ${bb ? `<div class="bline"><span class="dot b"></span><b class="num" style="color:var(--b)">${k.fmt(bb.p50)}</b>${delta(a, bb, a)}</div>` : ""}
+      </div>`;
+    }).join("");
+    $("mk-arpu").textContent = eur(A.arpu.p50);
+    $("mk-conv").textContent = pct(A.conversion.p50, 2);
+    $("mk-d30").textContent = pct(A.retencion[29].p50, 2);
+  }
+
+  // ---------- Gráfico de retención ----------
+  function pintarRetencion() {
+    const el = $("ch-ret");
+    const W = Math.max(300, el.clientWidth), H = W < 500 ? 220 : 280;
+    const m = { l: 44, r: 14, t: 10, b: 26 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const yMin = Math.log(0.003), yMax = Math.log(0.6);
+    const x = d => m.l + (d - 1) / 89 * iw;
+    const y = v => m.t + ih - (Math.log(Math.max(v, 0.003)) - yMin) / (yMax - yMin) * ih;
+    const ticks = [0.003, 0.01, 0.03, 0.1, 0.3];
+    const xt = [1, 7, 14, 30, 60, 90];
+    const serie = (r, color, soft) => {
+      const top = r.retencion.map((q, i) => `${x(i + 1).toFixed(1)},${y(q.p90).toFixed(1)}`);
+      const bot = r.retencion.map((q, i) => `${x(i + 1).toFixed(1)},${y(q.p10).toFixed(1)}`).reverse();
+      const med = r.retencion.map((q, i) => `${i ? "L" : "M"}${x(i + 1).toFixed(1)},${y(q.p50).toFixed(1)}`).join("");
+      return `<polygon points="${top.concat(bot).join(" ")}" fill="${soft}"/><path d="${med}" fill="none" stroke="${color}" stroke-width="2"/>`;
+    };
+    const bench = [[1, 0.30], [7, 0.065], [30, 0.017]];
+    const { A, B } = estado.res;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Retención diaria de los escenarios">
+      ${ticks.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line-2)"/><text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${(t * 100).toLocaleString("es-ES")} %</text>`).join("")}
+      ${xt.map(d => `<text x="${x(d)}" y="${H - 6}" text-anchor="middle">${d === 1 ? "día 1" : d}</text>`).join("")}
+      ${B ? serie(B, "var(--b)", "var(--b-soft)") : ""}
+      ${serie(A, "var(--a)", "var(--a-soft)")}
+      ${bench.map(([d, v]) => `<circle cx="${x(d)}" cy="${y(v)}" r="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"><title>Benchmark D${d}: ${pct(v, 1)}</title></circle>`).join("")}
+    </svg>`;
+    $("ley-ret").innerHTML = `<span><i class="dot a"></i>A</span>${B ? '<span><i class="dot b"></i>B</span>' : ""}<span><i class="bench"></i>Benchmark</span>`;
+  }
+
+  // ---------- Fuentes ----------
+  const COLOR_FUENTE = { tienda: "var(--src-tienda)", gacha: "var(--src-gacha)", pase: "var(--src-pase)", anuncios: "var(--src-ads)" };
+  const NOMBRE_FUENTE = { tienda: "Tienda", gacha: "Gacha", pase: "Pase", anuncios: "Anuncios" };
+  function pintarFuentes() {
+    const filas = [["A", estado.res.A]].concat(estado.res.B ? [["B", estado.res.B]] : []);
+    const max = Math.max(...filas.map(([, r]) => r.arpu.p50));
+    const escala = Math.ceil(max * 4) / 4 || 1;
+    $("ch-fuentes").innerHTML = filas.map(([n, r]) => {
+      const suma = FUENTES.reduce((s, f) => s + r.ingresosFuente[f].p50, 0), tot = r.arpu.p50;
+      return `<div class="barra"><span class="lab"><i class="dot ${n.toLowerCase()}"></i>${n}</span>
+        <div class="track">${FUENTES.map(f => {
+          const v = r.ingresosFuente[f].p50 / suma * tot, w = v / escala * 100;
+          return `<div style="width:${w}%;background:${COLOR_FUENTE[f]}" title="${NOMBRE_FUENTE[f]}: ${eur(v, 3)} por jugador (${Math.round(v / tot * 100)} %)">${w > 9 ? Math.round(v / tot * 100) + " %" : ""}</div>`;
+        }).join("")}</div>
+        <span class="tot">${eur(tot)}</span></div>`;
+    }).join("") + `<div class="escala"><span></span><span style="display:flex;justify-content:space-between"><span>0 €</span><span>${eur(escala)}</span></span><span></span></div>`;
+  }
+
+  // ---------- Quién paga ----------
+  const NOMBRE_SEG = ["No pagadores", "Minnows", "Dolphins", "Whales"];
+  function pila(valores, etiqueta) {
+    return `<div class="pila">${valores.map((v, s) => `<div class="s${s}" style="flex:0 0 calc(${Math.max(v * 100, 0.6)}% - 2px)" title="${NOMBRE_SEG[s]}: ${pct(v, 1)} de ${etiqueta}">${v > 0.08 ? Math.round(v * 100) + " %" : ""}</div>`).join("")}</div>`;
+  }
+  function pintarQuien() {
+    const A = estado.res.A, B = estado.res.B;
+    const cuota = SEGMENTOS_DEFECTO.cuota;
+    const w = A.repartoIngresos[3];
+    let html = `<p class="titular">El <em>${pct(cuota[3], 1)}</em> de los jugadores genera el <em>${pct(w, 0)}</em> de los ingresos.</p>
+      <div class="quien-fila"><div class="lab"><span>Jugadores</span></div>${pila(cuota, "los jugadores")}</div>
+      <div class="quien-fila"><div class="lab"><span><i class="dot a"></i> Ingresos A</span></div>${pila(A.repartoIngresos, "los ingresos de A")}</div>`;
+    if (B) html += `<div class="quien-fila"><div class="lab"><span><i class="dot b"></i> Ingresos B</span></div>${pila(B.repartoIngresos, "los ingresos de B")}</div>`;
+    html += `<div class="leyenda">${NOMBRE_SEG.map((n, s) => `<span><i class="dot s${s}"></i>${n}</span>`).join("")}</div>`;
+    $("ch-quien").innerHTML = html;
+  }
+
+  // ---------- Agresividad (provisional) ----------
+  const clamp = v => Math.max(0, Math.min(1, v));
+  function agresividad(pl) {
+    const f = [
+      { n: "Gasto máximo por banner", w: 35, v: clamp((pl.gachaCoste * pl.gachaPity - 60) / 340) },
+      { n: "Probabilidad del premio baja", w: 15, v: clamp((0.01 - pl.gachaP) / 0.009) },
+      { n: "Anuncios por encima de lo tolerado", w: 20, v: clamp((pl.adsTope - 3) / 5) },
+      { n: "Banners muy seguidos", w: 15, v: clamp((28 - pl.gachaCada) / 21) },
+      { n: "Temporadas de pase cortas", w: 15, v: clamp((30 - pl.paseDias) / 16) },
+    ];
+    return { total: Math.round(f.reduce((s, x) => s + x.w * x.v, 0)), factores: f };
+  }
+  function nivel(t) { return t < 35 ? ["mod", "Moderada"] : t < 60 ? ["alta", "Alta"] : ["muy", "Muy alta"]; }
+  function medidor(t, color) {
+    const r = 40, c = 2 * Math.PI * r, frac = t / 100;
+    return `<div class="medidor"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="${r}" fill="none" stroke="var(--line-2)" stroke-width="8"/>
+      <circle cx="48" cy="48" r="${r}" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${c * frac} ${c}" transform="rotate(-90 48 48)"/></svg><div class="val">${t}</div></div>`;
+  }
+  function pintarEtica() {
+    const ed = estado.editando;
+    const ag = agresividad(estado[ed]);
+    const [cls, txt] = nivel(ag.total);
+    const otro = estado.comparar ? agresividad(estado[ed === "A" ? "B" : "A"]).total : null;
+    $("etica").innerHTML = `<div class="etica">
+      ${medidor(ag.total, `var(--${cls === "mod" ? "ok" : cls === "alta" ? "warn" : "bad"})`)}
+      <div style="display:grid;gap:8px;min-width:0">
+        <div><span class="pill ${cls}">${txt}</span> <span class="estado">Escenario ${ed}${otro !== null ? ` · ${ed === "A" ? "B" : "A"}: ${otro}` : ""}</span></div>
+        <div class="factores">${ag.factores.map(x => `<div class="factor"><span>${x.n}</span><div class="mini"><div style="width:${x.v * 100}%"></div></div><span class="num">${Math.round(x.w * x.v)}</span></div>`).join("")}</div>
+      </div></div>`;
+  }
+
+  function pintarResultados() {
+    if (!estado.res.A) return;
+    pintarKpis(); pintarRetencion(); pintarFuentes(); pintarQuien(); pintarEtica();
+  }
+
+  // ---------- Eventos ----------
+  for (const p of TODAS) {
+    const inp = $("in-" + p.k);
+    inp.addEventListener("input", () => {
+      estado[estado.editando][p.k] = Number(inp.value);
+      pintarPalancas(); pintarEtica();
+      programar(15);
+    });
+  }
+  const editar = ed => { estado.editando = ed; pintarPalancas(); pintarEtica(); };
+  $("ed-a").addEventListener("click", () => editar("A"));
+  $("ed-b").addEventListener("click", () => { if (!estado.comparar) { estado.comparar = true; $("comparar").checked = true; programar(50); } editar("B"); });
+  $("comparar").addEventListener("change", e => {
+    estado.comparar = e.target.checked;
+    if (!estado.comparar) estado.editando = "A";
+    $("copiar").hidden = !estado.comparar; $("ed-b").disabled = false;
+    pintarPalancas(); programar(50);
+  });
+  $("copiar").addEventListener("click", () => { estado.B = { ...estado.A }; pintarPalancas(); programar(50); });
+  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(pintarRetencion, 100); });
+
+  pintarPalancas();
+  calcular(50);
+})();
+</script>

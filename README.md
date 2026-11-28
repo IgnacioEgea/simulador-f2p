@@ -2,7 +2,7 @@
 
 Simulación por agentes de la economía de un juego F2P: ajustas las palancas de monetización (tienda, gacha con pity, pase de batalla, anuncios con recompensa) y ves cómo cambian la retención, la conversión y los ingresos de una cohorte de 10.000 jugadores durante 90 días, con rangos de Monte Carlo.
 
-Estado: motor y modelo de referencia listos; la interfaz web aún no está empezada.
+Estado: motor y modelo de referencia listos; prototipo navegable de la pantalla principal en `prototipo/`.
 
 ## Estructura
 
@@ -12,6 +12,7 @@ Estado: motor y modelo de referencia listos; la interfaz web aún no está empez
 | `modelo.py` | El mismo modelo en Python (NumPy). Es la fuente de verdad del modelo. |
 | `engine/` | Motor en TypeScript para la web, sin dependencias en tiempo de ejecución. |
 | `scripts/exportar_referencia.py` | Genera los resultados de referencia que usan las pruebas de paridad. |
+| `prototipo/` | Prototipo navegable de la pantalla principal: `plantilla.html` + motor incrustado con `npm run build` → `pantalla-principal.html` (un solo archivo, sin servidor). |
 
 ## El modelo en una frase
 

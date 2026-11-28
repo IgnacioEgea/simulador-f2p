@@ -1,0 +1,11 @@
+{
+  "name": "@simulador-f2p/prototipo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}
