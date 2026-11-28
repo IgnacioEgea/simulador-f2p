@@ -1,0 +1,51 @@
+# Simulador de economía free-to-play
+
+Simulación por agentes de la economía de un juego F2P: ajustas las palancas de monetización (tienda, gacha con pity, pase de batalla, anuncios con recompensa) y ves cómo cambian la retención, la conversión y los ingresos de una cohorte de 10.000 jugadores durante 90 días, con rangos de Monte Carlo.
+
+Estado: motor y modelo de referencia listos; la interfaz web aún no está empezada.
+
+## Estructura
+
+| Ruta | Qué es |
+| --- | --- |
+| `modelo_minimo.ipynb` | Notebook de referencia: calibración, Monte Carlo, análisis de sensibilidad y contraste con fuentes. |
+| `modelo.py` | El mismo modelo en Python (NumPy). Es la fuente de verdad del modelo. |
+| `engine/` | Motor en TypeScript para la web, sin dependencias en tiempo de ejecución. |
+| `scripts/exportar_referencia.py` | Genera los resultados de referencia que usan las pruebas de paridad. |
+
+## El modelo en una frase
+
+Cada jugador recibe al instalar un segmento latente (no pagador, minnow, dolphin, whale). Cada día abandona con una probabilidad que sale de una curva de retención de ley de potencia, R(t) = R1 · t^-b, calibrada con D1/D7/D30 públicos (GameAnalytics 2026), multiplicada por su segmento y por el efecto de las palancas. Si sigue activo, ve anuncios, compra en la tienda, compra el pase o tira en el gacha según su segmento. Los supuestos y sus fuentes están en el notebook.
+
+## Motor TypeScript
+
+```ts
+import { calibrar, monteCarlo, resumir } from "@simulador-f2p/engine";
+
+const { r1, b } = calibrar();                     // curva base a partir de D1/D7/D30
+const res = resumir(monteCarlo({ r1, b, palancas: { gachaPity: 60, adsTope: 4 } }, 50));
+res.arpu;          // { p10, p50, p90 }
+res.retencion[29]; // D30
+```
+
+50 ejecuciones × 10.000 jugadores × 90 días tardan unos 160 ms en Node 22, suficiente para recalcular al mover un control.
+
+```bash
+cd engine
+npm install
+npm test          # pruebas de paridad con Python
+npm run build && npm run bench
+```
+
+## Paridad con Python
+
+El motor y `modelo.py` comparten un generador aleatorio basado en contador: cada número depende solo de (semilla, flujo, jugador, día). Con `simular(..., aleatorio="hash")` en Python y la misma semilla en TypeScript, los dos dan **los mismos resultados**: retención y conversión idénticas e ingresos iguales hasta el redondeo (tolerancia relativa 1e-9). Las pruebas cubren 8 escenarios × 3 semillas, la calibración y el generador.
+
+Si cambias `modelo.py`, regenera la referencia y vuelve a pasar las pruebas:
+
+```bash
+python3 scripts/exportar_referencia.py
+cd engine && npm test
+```
+
+El notebook usa el generador de NumPy (modo `"numpy"`, por defecto), así que sus cifras difieren de las del motor dentro del ruido de Monte Carlo, no por diferencias del modelo.
