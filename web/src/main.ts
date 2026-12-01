@@ -29,7 +29,7 @@ const estado = {
 
 // ---------- Glosario y palancas ----------
 iniciarGlosario($("glo-lista"), $("pop"));
-$("grupos").innerHTML = htmlPalancas(window.matchMedia("(min-width: 961px)").matches);
+$("grupos").innerHTML = htmlPalancas(false);
 $<HTMLInputElement>("comparar").checked = estado.comparar;
 
 function pintarPalancas() {
@@ -119,19 +119,34 @@ function tarjetas(lista: Kpi[], A: ResumenVersion, B: ResumenVersion | null) {
   }).join("");
 }
 
-// ---------- Resumen ----------
+// ---------- Resumen: veredicto + marcador ----------
+const MARCADOR: Kpi[] = [
+  { nombre: "Dinero por jugador", term: "arpu", que: "Lo que gana el juego, de media, por cada persona que lo instala.", get: (r) => r.arpu, fmt: (v) => eur(v) },
+  { nombre: "Siguen al cabo de un mes", term: "retencion", sigla: "D30", que: "De cada 100 que instalan, cuántos siguen jugando a los 30 días.", get: (r) => r.retencion[29], fmt: (v) => pct(v, 1) },
+  { nombre: "Jugadores que pagan", term: "conversion", que: "De cada 100 que instalan, cuántos pagan algo alguna vez.", get: (r) => r.conversion, fmt: (v) => pct(v, 2) },
+];
 function pintarResumen(A: ResumenVersion, B: ResumenVersion | null) {
   const el = $("resumen");
   if (!B) {
-    el.style.borderLeftColor = "var(--a)";
-    el.innerHTML = `<p class="frase">Con esta configuración, el juego gana <span class="num">${eur(A.arpu.p50)}</span> por jugador en 90 días y <span class="num">${pct(A.retencion[29].p50, 1)}</span> de los jugadores siguen al cabo de un mes.</p>
-      <p class="sub">Activa «Comparar con B» para probar un cambio y ver la diferencia.</p>`;
-    return;
+    el.innerHTML = `<p class="etiqueta">Resultado</p><p class="frase">Con esta configuración, el juego gana <span class="num">${eur(A.arpu.p50)}</span> por jugador y <span class="num">${pct(A.retencion[29].p50, 1)}</span> de los jugadores siguen al mes.</p>
+      <p class="sub">Activa «Comparar con B» para probar un cambio.</p>`;
+  } else {
+    const r = resumirComparacion(comparar(A.arpu, B.arpu), comparar(A.retencion[29], B.retencion[29]));
+    el.innerHTML = `<p class="etiqueta">Veredicto: B frente a A</p><p class="frase">${r.partes.map((p) => (p.tono ? `<span class="${p.tono}">${p.texto}</span>` : p.texto)).join("")}</p>
+      <p class="sub">${r.consejo}</p>`;
   }
-  const r = resumirComparacion(comparar(A.arpu, B.arpu), comparar(A.retencion[29], B.retencion[29]));
-  el.style.borderLeftColor = "var(--b)";
-  el.innerHTML = `<p class="frase">${r.partes.map((p) => (p.tono ? `<span class="${p.tono}">${p.texto}</span>` : p.texto)).join("")}</p>
-    <p class="sub">${r.consejo} Compara cada cifra más abajo.</p>`;
+  $("tiles").innerHTML = MARCADOR.map((k) => {
+    const a = k.get(A), b = B && k.get(B);
+    const sigla = termino(k.term, k.sigla ?? GLOSARIO[k.term][0]);
+    return `<div class="tile">
+      <span class="t-lab">${k.nombre} <span class="sigla">${sigla}</span></span>
+      <div class="t-vals">${b
+        ? `<span class="t-a"><i class="dot a"></i>${k.fmt(a.p50)}</span><span class="t-flecha" aria-hidden="true">→</span><span class="t-b"><i class="dot b"></i>${k.fmt(b.p50)}</span>`
+        : `<span class="t-solo">${k.fmt(a.p50)}</span>`}</div>
+      ${b ? delta(a, b) : ""}
+      <span class="t-que">${k.que}</span>
+    </div>`;
+  }).join("");
 }
 
 // ---------- Agresividad ----------

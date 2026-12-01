@@ -19,6 +19,7 @@ export interface Grupo {
   term?: string;
   color: string;
   nota: string;
+  icono: string;
   derivado?: boolean;
   palancas: DefPalanca[];
 }
@@ -27,14 +28,14 @@ const normalOPct = (v: number) => (v === 1 ? "normal" : (v < 1 ? "−" : "+") + 
 
 export const GRUPOS: Grupo[] = [
   {
-    id: "tienda", nombre: "Tienda", color: "var(--src-tienda)", nota: "Objetos que se compran directamente.",
+    id: "tienda", icono: "🛒", nombre: "Tienda", color: "var(--src-tienda)", nota: "Objetos que se compran directamente.",
     palancas: [
       { k: "precio", nombre: "Nivel de precios", min: 0.5, max: 2, step: 0.05, fmt: normalOPct, extremos: ["más barato", "más caro"],
         ayuda: "Más caro: compran menos jugadores, pero los que más gastan apenas lo notan." },
     ],
   },
   {
-    id: "gacha", nombre: "Gacha", term: "gacha", color: "var(--src-gacha)", nota: "Tiradas de premios al azar.", derivado: true,
+    id: "gacha", icono: "🎰", nombre: "Gacha", term: "gacha", color: "var(--src-gacha)", nota: "Tiradas de premios al azar.", derivado: true,
     palancas: [
       { k: "gachaP", nombre: "Probabilidad de que toque el premio", min: 0.001, max: 0.02, step: 0.0005, fmt: (v) => pct(v, 2),
         extremos: ["casi imposible", "fácil"], ayuda: "En cada tirada. Cuanto más baja, más tiradas hacen falta." },
@@ -46,7 +47,7 @@ export const GRUPOS: Grupo[] = [
     ],
   },
   {
-    id: "pase", nombre: "Pase de batalla", term: "pase", color: "var(--src-pase)", nota: "Se paga una vez por temporada.",
+    id: "pase", icono: "🎟️", nombre: "Pase de batalla", term: "pase", color: "var(--src-pase)", nota: "Se paga una vez por temporada.",
     palancas: [
       { k: "pasePrecio", nombre: "Precio del pase", min: 2, max: 25, step: 1, fmt: (v) => eur(v, 0) },
       { k: "paseDias", nombre: "Duración de cada temporada", min: 14, max: 60, step: 1, fmt: (v) => v + " días",
@@ -56,7 +57,7 @@ export const GRUPOS: Grupo[] = [
     ],
   },
   {
-    id: "ads", nombre: "Anuncios con recompensa", term: "ads", color: "var(--src-ads)", nota: "Vídeos opcionales a cambio de premios.",
+    id: "ads", icono: "📺", nombre: "Anuncios con recompensa", term: "ads", color: "var(--src-ads)", nota: "Vídeos opcionales a cambio de premios.",
     palancas: [
       { k: "adsTope", nombre: "Anuncios que se ofrecen al día", min: 0, max: 8, step: 1, fmt: (v) => String(v),
         ayuda: "Quien no paga acepta unos 3 al día. Ofrecer más molesta y hace que algunos abandonen." },
@@ -76,8 +77,8 @@ export function ajustar(p: DefPalanca, v: number): number {
 
 export function htmlPalancas(abrirTodo: boolean): string {
   return GRUPOS.map((g, i) => `
-    <details class="grupo" ${abrirTodo || i === 1 ? "open" : ""}>
-      <summary><span class="sw" style="background:${g.color}"></span><h3>${g.nombre}</h3><span class="chev" aria-hidden="true">▾</span><span class="nota">${g.nota}${g.term ? ` ${termino(g.term, "¿Qué es?")}` : ""}</span></summary>
+    <details class="grupo" ${abrirTodo || i === 0 ? "open" : ""}>
+      <summary><span class="ico" style="--c:${g.color}" aria-hidden="true">${g.icono}</span><h3>${g.nombre}</h3><span class="chev" aria-hidden="true">▾</span><span class="nota">${g.nota}${g.term ? ` ${termino(g.term, "¿Qué es?")}` : ""}</span></summary>
       <div class="grupo-body">
       ${g.derivado ? '<p class="derivado" id="gacha-der"></p>' : ""}
       ${g.palancas.map((p) => `
