@@ -11,6 +11,11 @@ describe("comparar", () => {
     expect(comparar(rango(1, 0.2), rango(1.2)).ruido).toBe(false);
     expect(comparar(rango(1, 0.2), rango(1.2)).d).toBeCloseTo(0.2);
   });
+  it("con la diferencia emparejada detecta cambios pequeños pero consistentes", () => {
+    expect(comparar(rango(1, 0.2), rango(1.05), { p10: 0.03, p50: 0.05, p90: 0.07 }).ruido).toBe(false);
+    expect(comparar(rango(1, 0.2), rango(1.05), { p10: -0.02, p50: 0.05, p90: 0.1 }).ruido).toBe(true);
+    expect(comparar(rango(1, 0.2), rango(1.005), { p10: 0.004, p50: 0.005, p90: 0.006 }).ruido).toBe(true);
+  });
 });
 
 describe("resumirComparacion", () => {
@@ -18,11 +23,11 @@ describe("resumirComparacion", () => {
   const frase = (r: ReturnType<typeof resumirComparacion>) => r.partes.map((p) => p.texto).join("");
   it("describe el dilema dinero frente a retención", () => {
     const r = resumirComparacion(sube, baja);
-    expect(frase(r)).toBe("La versión B gana un 10 % más por jugador y pierde un 20 % de los jugadores que siguen al mes.");
+    expect(frase(r)).toBe("Con tu cambio, el juego gana un 10 % más por jugador y pierde un 20 % de los jugadores que siguen al mes.");
     expect(r.consejo).toMatch(/dilema/);
   });
   it("reconoce una mejora sin coste", () => {
-    expect(resumirComparacion(igual, sube).consejo).toMatch(/mejora/);
+    expect(resumirComparacion(igual, sube).consejo).toMatch(/mejora/i);
   });
   it("avisa cuando no hay diferencias claras", () => {
     expect(resumirComparacion(igual, igual).consejo).toMatch(/pequeñas/);

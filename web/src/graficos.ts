@@ -6,7 +6,7 @@ import type { ResumenVersion } from "./simulador.worker";
 /** Referencia de retención: GameAnalytics 2026, cuartil superior móvil (datos de 2025). */
 const REFERENCIA: [number, number][] = [[1, 0.3], [7, 0.065], [30, 0.017]];
 
-export function retencion(el: HTMLElement, leyenda: HTMLElement, A: ResumenVersion, B: ResumenVersion | null) {
+export function retencion(el: HTMLElement, leyenda: HTMLElement, A: ResumenVersion, B: ResumenVersion | null, referencia = true) {
   const W = Math.max(300, el.clientWidth), H = W < 500 ? 220 : 270;
   const m = { l: 44, r: 14, t: 10, b: 26 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
@@ -26,22 +26,22 @@ export function retencion(el: HTMLElement, leyenda: HTMLElement, A: ResumenVersi
     ${xt.map((d) => `<text x="${x(d)}" y="${H - 6}" text-anchor="middle">día ${d}</text>`).join("")}
     ${B ? serie(B, "var(--b)", "var(--b-soft)") : ""}
     ${serie(A, "var(--a)", "var(--a-soft)")}
-    ${REFERENCIA.map(([d, v]) => `<circle cx="${x(d)}" cy="${y(v)}" r="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"><title>Referencia día ${d}: ${pct(v, 1)}</title></circle>`).join("")}
+    ${(referencia ? REFERENCIA : []).map(([d, v]) => `<circle cx="${x(d)}" cy="${y(v)}" r="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"><title>Referencia día ${d}: ${pct(v, 1)}</title></circle>`).join("")}
   </svg>`;
-  leyenda.innerHTML = `<span><i class="dot a"></i>Versión A</span>${B ? '<span><i class="dot b"></i>Versión B</span>' : ""}<span><i class="bench"></i>Referencia</span>`;
+  leyenda.innerHTML = `<span><i class="dot a"></i>${B ? "Original" : "Tu juego"}</span>${B ? '<span><i class="dot b"></i>Con tu cambio</span>' : ""}${referencia ? '<span><i class="bench"></i>Juegos reales</span>' : ""}`;
 }
 
 const COLOR_FUENTE: Record<Fuente, string> = { tienda: "var(--src-tienda)", gacha: "var(--src-gacha)", pase: "var(--src-pase)", anuncios: "var(--src-ads)" };
 const NOMBRE_FUENTE: Record<Fuente, string> = { tienda: "Tienda", gacha: "Gacha", pase: "Pase de batalla", anuncios: "Anuncios" };
 
 export function fuentes(el: HTMLElement, A: ResumenVersion, B: ResumenVersion | null) {
-  const filas: [string, ResumenVersion][] = [["A", A]];
-  if (B) filas.push(["B", B]);
-  const escala = Math.ceil(Math.max(...filas.map(([, r]) => r.arpu.p50)) * 4) / 4 || 1;
-  el.innerHTML = filas.map(([n, r]) => {
+  const filas: [string, string, ResumenVersion][] = [["a", B ? "Original" : "Tu juego", A]];
+  if (B) filas.push(["b", "Tu cambio", B]);
+  const escala = Math.ceil(Math.max(...filas.map(([, , r]) => r.arpu.p50)) * 4) / 4 || 1;
+  el.innerHTML = filas.map(([n, nombre, r]) => {
     const suma = FUENTES.reduce((s, f) => s + r.ingresosFuente[f].p50, 0) || 1;
     const total = r.arpu.p50;
-    return `<div class="barra"><span class="lab"><i class="dot ${n.toLowerCase()}"></i>${n}</span>
+    return `<div class="barra"><span class="lab"><i class="dot ${n}"></i>${nombre}</span>
       <div class="track">${FUENTES.map((f) => {
         const v = (r.ingresosFuente[f].p50 / suma) * total, w = (v / escala) * 100;
         return `<div style="width:${w}%;background:${COLOR_FUENTE[f]}" title="${NOMBRE_FUENTE[f]}: ${eur(v, 3)} por jugador (${Math.round((v / total) * 100)} %)">${w > 9 ? Math.round((v / total) * 100) + " %" : ""}</div>`;
@@ -58,8 +58,8 @@ export function quienPaga(el: HTMLElement, A: ResumenVersion, B: ResumenVersion 
   const cuota = SEGMENTOS_DEFECTO.cuota;
   let html = `<p class="titular">Solo <em>${pct(cuota[3], 1)}</em> de los jugadores (los ${termino("segmentos", "whales")}) aporta el <em>${pct(A.repartoIngresos[3], 0)}</em> del dinero.</p>
     <div class="quien-fila"><span class="lab">Cómo se reparten los jugadores</span>${pila(cuota, "los jugadores")}</div>
-    <div class="quien-fila"><span class="lab"><i class="dot a"></i> Cómo se reparte el dinero en A</span>${pila(A.repartoIngresos, "el dinero de A")}</div>`;
-  if (B) html += `<div class="quien-fila"><span class="lab"><i class="dot b"></i> Cómo se reparte el dinero en B</span>${pila(B.repartoIngresos, "el dinero de B")}</div>`;
+    <div class="quien-fila"><span class="lab"><i class="dot a"></i> Cómo se reparte el dinero${B ? " en el original" : ""}</span>${pila(A.repartoIngresos, "el dinero")}</div>`;
+  if (B) html += `<div class="quien-fila"><span class="lab"><i class="dot b"></i> Cómo se reparte el dinero con tu cambio</span>${pila(B.repartoIngresos, "el dinero con tu cambio")}</div>`;
   html += `<div class="leyenda">${NOMBRE_SEG.map((n, s) => `<span><i class="dot s${s}"></i>${n}</span>`).join("")}</div>`;
   el.innerHTML = html;
 }
