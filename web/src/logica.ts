@@ -9,9 +9,15 @@ export interface Comparacion {
   ruido: boolean;
 }
 
-/** Se considera ruido si el cambio es menor que la mitad del semiancho del rango P10–P90 de A (o < 0,5 %). */
-export function comparar(a: Rango, b: Rango): Comparacion {
+/**
+ * Cambio de B frente a A y si es tan pequeño que podría ser casualidad.
+ * Con `dif` (cambio relativo medido repetición a repetición, con la misma suerte en A y en B) es ruido
+ * si es menor del 1 % o si el rango P10–P90 de la diferencia incluye el cero. Sin `dif`, se usa
+ * la mitad del semiancho del rango P10–P90 de A (o < 0,5 %).
+ */
+export function comparar(a: Rango, b: Rango, dif?: Rango): Comparacion {
   const d = a.p50 ? (b.p50 - a.p50) / a.p50 : 0;
+  if (dif) return { d, ruido: Math.abs(d) < 0.01 || (dif.p10 <= 0 && dif.p90 >= 0) };
   const semiancho = a.p50 ? (a.p90 - a.p10) / a.p50 / 2 : 0;
   return { d, ruido: Math.abs(d) < Math.max(0.005, semiancho * 0.5) };
 }
@@ -41,11 +47,11 @@ export function resumirComparacion(dinero: Comparacion, ret: Comparacion): Resum
   let consejo: string;
   if (dinero.ruido && ret.ruido) consejo = "Las diferencias son pequeñas: prueba a mover más alguna palanca.";
   else if (sube(dinero) && baja(ret)) consejo = "Es el dilema típico del F2P: más dinero a corto plazo a cambio de perder jugadores.";
-  else if (baja(dinero) && sube(ret)) consejo = "B es más amable con los jugadores, pero gana menos.";
-  else if (sube(dinero) || sube(ret)) consejo = "B mejora a A sin empeorar nada importante.";
-  else consejo = "B sale peor que A.";
+  else if (baja(dinero) && sube(ret)) consejo = "Tu cambio es más amable con los jugadores, pero se gana menos.";
+  else if (sube(dinero) || sube(ret)) consejo = "Mejora el original sin empeorar nada importante.";
+  else consejo = "Sale peor que el original.";
 
-  return { partes: [{ texto: "La versión B " }, parteDinero, { texto: " y " }, parteRet, { texto: "." }], consejo };
+  return { partes: [{ texto: "Con tu cambio, el juego " }, parteDinero, { texto: " y " }, parteRet, { texto: "." }], consejo };
 }
 
 // ---------- Gacha ----------
