@@ -3,6 +3,7 @@ import { PALANCAS_DEFECTO, type Palancas, type Rango } from "@motor";
 import {
   etiquetaValor, experimento, EXPERIMENTOS, palancasDe, porQue, veredicto, type Experimento, type Tono, type Veredicto,
 } from "./experimentos";
+import { evento, eventoUnaVez, iniciarAnalitica, pantalla } from "./analitica";
 import { eur, pct } from "./formato";
 import { GLOSARIO, iniciarGlosario, termino } from "./glosario";
 import * as graficos from "./graficos";
@@ -67,6 +68,7 @@ function ir(vista: Vista, { push = true, arriba = true } = {}) {
   for (const v of ["inicio", "resultado", "detalles"] as Vista[]) $("v-" + v).hidden = v !== vista;
   document.body.dataset.vista = vista;
   if (push) history.pushState(null, "", urlDe(vista));
+  pantalla(vista);
   if (arriba) window.scrollTo({ top: 0 });
   if (vista === "resultado") prepararPrueba();
   if (vista === "detalles") {
@@ -185,12 +187,14 @@ $("experimentos").addEventListener("click", (e) => {
   const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-exp]");
   const exp = experimento(btn?.dataset.exp ?? null);
   if (!exp) return;
+  evento("experimento", { experimento: exp.id });
   estado.exp = exp;
   estado.B = palancasDe(exp, estado.A);
   estado.res = null;
   ir("resultado");
 });
 $("ir-libre").addEventListener("click", () => {
+  evento("modo-libre");
   estado.exp = null;
   estado.B = { ...estado.A };
   estado.editando = "B";
@@ -291,8 +295,12 @@ $<HTMLInputElement>("r-slider").addEventListener("input", (e) => {
   actualizarUrl();
   pedir(15);
 });
+$<HTMLInputElement>("r-slider").addEventListener("change", () => {
+  if (estado.exp) eventoUnaVez("probar-valor", { experimento: estado.exp.id }, "r-" + estado.exp.id);
+});
 $("volver-inicio").addEventListener("click", () => ir("inicio"));
 $("ver-detalles").addEventListener("click", () => {
+  evento("ver-detalles", { experimento: estado.exp?.id ?? "-" });
   estado.editando = "B";
   ir("detalles");
 });
@@ -420,6 +428,7 @@ function pintarDetalles() {
 document.querySelector(".tabs")!.addEventListener("click", (e) => {
   const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-tab]");
   if (!btn) return;
+  evento("pestana", { pestana: btn.dataset.tab ?? "-" });
   for (const b of document.querySelectorAll<HTMLElement>(".tabs [data-tab]")) b.setAttribute("aria-selected", String(b === btn));
   for (const p of document.querySelectorAll<HTMLElement>("[data-panel]")) p.hidden = p.dataset.panel !== btn.dataset.tab;
   pintarDetalles(); // los gráficos se dibujan con el ancho real del panel visible
@@ -435,14 +444,21 @@ for (const p of TODAS) {
     actualizarUrl();
     pedir(15);
   });
+  input.addEventListener("change", () =>
+    eventoUnaVez("palanca", { palanca: p.k, version: estado.editando === "A" ? "original" : "cambio" }, p.k + estado.editando),
+  );
 }
 const editar = (v: Version) => {
   estado.editando = v;
   pintarPalancas();
 };
-$("ed-a").addEventListener("click", () => editar("A"));
+$("ed-a").addEventListener("click", () => {
+  evento("editar-original");
+  editar("A");
+});
 $("ed-b").addEventListener("click", () => editar("B"));
 $("copiar").addEventListener("click", () => {
+  evento("copiar-original");
   estado.B = { ...estado.A };
   pintarPalancas();
   pintarEtica();
@@ -465,6 +481,7 @@ function actualizarUrl() {
   urlPendiente = window.setTimeout(() => history.replaceState(null, "", urlDe(estado.vista)), 400);
 }
 $("compartir").addEventListener("click", async () => {
+  evento("compartir", { pantalla: estado.vista });
   const url = location.origin + urlDe(estado.vista);
   const aviso = $("aviso-copia");
   try {
@@ -495,6 +512,25 @@ window.addEventListener("resize", () => {
   rz = window.setTimeout(pintarTodo, 100);
 });
 
+// ---------- Medición de uso (sin cookies) ----------
+document.addEventListener("click", (e) => {
+  const el = e.target as HTMLElement;
+  const term = el.closest<HTMLElement>(".term");
+  if (term?.dataset.g) eventoUnaVez("glosario-termino", { termino: term.dataset.g }, "g-" + term.dataset.g, 10000);
+  const enlace = el.closest<HTMLAnchorElement>("a[href^='http']");
+  if (enlace) evento("enlace-externo", { destino: new URL(enlace.href).hostname });
+});
+for (const id of ["como", "glosario"]) {
+  const d = $<HTMLDetailsElement>(id);
+  d.addEventListener("toggle", () => d.open && evento("abrir-seccion", { seccion: id }));
+}
+
 // ---------- Arranque ----------
+iniciarAnalitica();
+{
+  const q = new URLSearchParams(location.search);
+  const compartido = [...q.keys()].some((k) => k === "exp" || k.startsWith("a.") || k.startsWith("b."));
+  evento("entrada", { tipo: compartido ? "enlace-compartido" : "normal" });
+}
 leerUrl();
 ir(estado.vista, { push: false, arriba: false });
