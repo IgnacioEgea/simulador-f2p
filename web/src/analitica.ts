@@ -1,31 +1,26 @@
 /**
- * Medición de uso con Umami (https://umami.is): sin cookies ni datos personales,
- * así que no hace falta banner. Solo se activa en la web publicada; en local y en
- * las versiones de prueba de Vercel no se envía nada.
+ * Medición de uso con PostHog (https://posthog.com), en modo sin cookies:
+ * no guarda nada en el navegador del visitante, así que no hace falta banner.
+ * Solo se activa en la web publicada; en local y en las versiones de prueba
+ * de Vercel no se envía nada.
  *
  * Para que no cuenten tus propias visitas abre una vez la web con ?yo=1
  * (se guarda en ese navegador). Para volver a contarlas: ?yo=0.
  */
+import type { PostHog } from "posthog-js";
 
-/** Código de la web en Umami (Ajustes → Websites → Website ID). Vacío = no se mide nada. */
-export const UMAMI_ID = "";
+/** Clave pública del proyecto en PostHog (Settings → Project → Project token, empieza por "phc_"). Vacía = no se mide nada. */
+export const POSTHOG_CLAVE = "";
+/** Servidor de PostHog: EU si la cuenta se creó en eu.posthog.com. */
+const POSTHOG_HOST = "https://eu.i.posthog.com";
 const DOMINIO = "simulador-f2p.vercel.app";
-const SCRIPT = "https://cloud.umami.is/script.js";
-const CLAVE_YO = "umami.disabled"; // la misma clave que respeta el propio Umami
+const CLAVE_YO = "simulador.sin-analitica";
 
 type Datos = Record<string, string | number>;
-interface Umami {
-  track(nombre: string, datos?: Datos): void;
-  track(fn: (props: Record<string, unknown>) => Record<string, unknown>): void;
-}
-declare global {
-  interface Window {
-    umami?: Umami;
-  }
-}
 
+let ph: PostHog | null = null;
 let activa = false;
-const cola: Array<(u: Umami) => void> = [];
+const cola: Array<(p: PostHog) => void> = [];
 
 function excluido(): boolean {
   try {
@@ -38,42 +33,47 @@ function excluido(): boolean {
   }
 }
 
-/** Carga el script de Umami si toca. Llamar una vez al arrancar. */
+/** Carga PostHog si toca. Llamar una vez al arrancar. */
 export function iniciarAnalitica() {
-  if (!UMAMI_ID || location.hostname !== DOMINIO || excluido()) return;
+  if (!POSTHOG_CLAVE || location.hostname !== DOMINIO || excluido()) return;
   activa = true;
-  const s = document.createElement("script");
-  s.defer = true;
-  s.src = SCRIPT;
-  s.dataset.websiteId = UMAMI_ID;
-  s.dataset.domains = DOMINIO;
-  s.dataset.autoPageview = "false"; // las "páginas" (pantallas) las mandamos nosotros
-  s.dataset.excludeSearch = "true"; // la dirección lleva los valores de los controles: no hacen falta
-  s.addEventListener("load", () => {
-    const u = window.umami;
-    if (u) for (const f of cola.splice(0)) f(u);
+  // Se carga aparte para no hacer más pesada la primera carga de la web
+  import("posthog-js").then(({ default: posthog }) => {
+    posthog.init(POSTHOG_CLAVE, {
+      api_host: POSTHOG_HOST,
+      defaults: "2026-08-30",
+      cookieless_mode: "always", // sin cookies ni almacenamiento local
+      capture_pageview: false, // las "páginas" (pantallas) las mandamos nosotros
+      capture_pageleave: true, // permite medir cuánto tiempo se quedan
+      autocapture: false, // solo los eventos con nombre de abajo, para que el panel sea legible
+      disable_session_recording: true,
+      person_profiles: "never",
+      advanced_disable_flags: true, // no usamos feature flags: una llamada menos
+    });
+    ph = posthog;
+    for (const f of cola.splice(0)) f(posthog);
+  }).catch(() => {
+    activa = false; // si un bloqueador lo impide, la web sigue igual
   });
-  document.head.appendChild(s);
 }
 
-function enviar(f: (u: Umami) => void) {
+function enviar(f: (p: PostHog) => void) {
   if (!activa) return;
-  const u = window.umami;
-  if (u) f(u);
+  if (ph) f(ph);
   else if (cola.length < 50) cola.push(f);
 }
 
 /** Cuenta una visita a una pantalla ("inicio", "resultado", "detalles") como si fuera una página. */
 export function pantalla(nombre: string) {
-  enviar((u) => u.track((p) => ({ ...p, url: "/" + nombre, title: "Simulador F2P · " + nombre })));
+  enviar((p) => p.capture("$pageview", { $current_url: location.origin + "/" + nombre, pantalla: nombre }));
 }
 
 /** Cuenta una acción (evento) con datos opcionales. */
 export function evento(nombre: string, datos?: Datos) {
-  enviar((u) => (datos ? u.track(nombre, datos) : u.track(nombre)));
+  enviar((p) => p.capture(nombre, datos));
 }
 
-/** Para no contar 20 eventos al arrastrar: solo el primero de cada clave en `ms` milisegundos. */
+/** Para no contar 20 eventos al pulsar varias veces: solo el primero de cada clave en `ms` milisegundos. */
 const ultimos = new Map<string, number>();
 export function eventoUnaVez(nombre: string, datos: Datos, clave: string, ms = 3000) {
   const ahora = Date.now();
