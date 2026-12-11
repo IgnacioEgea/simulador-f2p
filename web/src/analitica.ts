@@ -10,7 +10,7 @@
 import type { PostHog } from "posthog-js";
 
 /** Clave pública del proyecto en PostHog (Settings → Project → Project token, empieza por "phc_"). Vacía = no se mide nada. */
-export const POSTHOG_CLAVE = "";
+export const POSTHOG_CLAVE = "phc_w7q6M5bB8CrEQWoANKTBDNWWLwuBdh6xqYaSEPbnwAzk";
 /** Servidor de PostHog: EU si la cuenta se creó en eu.posthog.com. */
 const POSTHOG_HOST = "https://eu.i.posthog.com";
 const DOMINIO = "simulador-f2p.vercel.app";
