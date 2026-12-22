@@ -1,5 +1,5 @@
 /** Lógica pura de la interfaz (sin DOM), con pruebas en test/logica.test.ts. */
-import { PALANCAS_DEFECTO, type Palancas, type Rango } from "@motor";
+import { PALANCAS_DEFECTO, SEGMENTOS_DEFECTO, type Fuente, type Palancas, type ParametrosSegmentos, type PorSegmento, type Rango } from "@motor";
 
 // ---------- Comparación entre versiones ----------
 export interface Comparacion {
@@ -59,6 +59,19 @@ export function resumirComparacion(dinero: Comparacion, ret: Comparacion): Resum
 export const costeEsperadoGacha = (pl: Palancas) =>
   (pl.gachaCoste * (1 - Math.pow(1 - pl.gachaP, pl.gachaPity))) / pl.gachaP;
 
+// ---------- Formas de ganar dinero que un juego no tiene ----------
+const NADA: PorSegmento = [0, 0, 0, 0];
+
+/** Jugadores que nunca gastan en las formas de pago que el juego no tiene. Los anuncios se quitan con `adsTope = 0`. */
+export function segmentosSin(sin: readonly Fuente[]): ParametrosSegmentos {
+  return {
+    ...SEGMENTOS_DEFECTO,
+    ...(sin.includes("tienda") && { pCompra: NADA }),
+    ...(sin.includes("gacha") && { presupGacha: NADA }),
+    ...(sin.includes("pase") && { pPase: NADA }),
+  };
+}
+
 // ---------- Agresividad (PROVISIONAL) ----------
 export interface Factor {
   nombre: string;
@@ -93,12 +106,12 @@ export const nivelAgresividad = (v: number) =>
 // ---------- Enlace para compartir ----------
 const CLAVES = Object.keys(PALANCAS_DEFECTO) as (keyof Palancas)[];
 
-/** Añade a `params` las palancas que difieren de los valores por defecto, con un prefijo (p. ej. "a.gachaCada=14"). */
-export function codificar(pl: Palancas, prefijo: string, params: URLSearchParams) {
-  for (const k of CLAVES) if (pl[k] !== PALANCAS_DEFECTO[k]) params.set(`${prefijo}.${k}`, String(pl[k]));
+/** Añade a `params` las palancas que difieren de `base`, con un prefijo (p. ej. "a.gachaCada=14"). */
+export function codificar(pl: Palancas, prefijo: string, params: URLSearchParams, base: Palancas = PALANCAS_DEFECTO) {
+  for (const k of CLAVES) if (pl[k] !== base[k]) params.set(`${prefijo}.${k}`, String(pl[k]));
 }
 
-/** Inverso de `codificar`. Ignora claves desconocidas y valores no numéricos o fuera de rango. */
+/** Inverso de `codificar` con la misma `base`. Ignora claves desconocidas y valores no numéricos o fuera de rango. */
 export function decodificar(params: URLSearchParams, prefijo: string, base: Palancas = PALANCAS_DEFECTO): Palancas {
   const pl: Palancas = { ...base };
   for (const k of CLAVES) {

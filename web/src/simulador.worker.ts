@@ -1,11 +1,14 @@
 /// <reference lib="webworker" />
 /** Ejecuta las simulaciones fuera del hilo principal para que la página no se congele. */
-import { calibrar, monteCarlo, percentil, resumir, type Palancas, type Rango, type Resumen, type ResultadoSimulacion } from "@motor";
+import { calibrar, monteCarlo, percentil, resumir, type Fuente, type Palancas, type Rango, type Resumen, type ResultadoSimulacion } from "@motor";
+import { segmentosSin } from "./logica";
 
 export interface Peticion {
   id: number;
   A: Palancas;
   B: Palancas | null;
+  /** Formas de ganar dinero que el juego no tiene. */
+  sin: Fuente[];
   runs: number;
 }
 export interface ResumenVersion extends Resumen {
@@ -38,8 +41,8 @@ const METRICAS: Record<Metrica, (r: ResultadoSimulacion) => number> = {
   d30: (r) => r.retencion[29],
 };
 
-function correr(palancas: Palancas, runs: number) {
-  const res = monteCarlo({ r1, b, palancas, n: 10_000 }, runs);
+function correr(palancas: Palancas, sin: Fuente[], runs: number) {
+  const res = monteCarlo({ r1, b, palancas, segmentos: segmentosSin(sin), n: 10_000 }, runs);
   const porSeg = [0, 1, 2, 3].map((s) => percentil(res.map((x) => x.ingresosSeg.reduce((t, f) => t + f[s], 0)), 50));
   const total = porSeg.reduce((a, c) => a + c, 0) || 1;
   const resumen: ResumenVersion = { ...resumir(res), repartoIngresos: porSeg.map((v) => v / total) };
@@ -56,10 +59,10 @@ function diferencias(a: ResultadoSimulacion[], bb: ResultadoSimulacion[]): Recor
 }
 
 self.onmessage = (e: MessageEvent<Peticion>) => {
-  const { id, A, B, runs } = e.data;
+  const { id, A, B, sin, runs } = e.data;
   const t0 = performance.now();
-  const ra = correr(A, runs);
-  const rb = B ? correr(B, runs) : null;
+  const ra = correr(A, sin, runs);
+  const rb = B ? correr(B, sin, runs) : null;
   const respuesta: Respuesta = {
     id, A: ra.resumen, B: rb ? rb.resumen : null, dif: rb ? diferencias(ra.res, rb.res) : null, runs, ms: 0,
   };
