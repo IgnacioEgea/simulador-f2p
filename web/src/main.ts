@@ -7,7 +7,8 @@ import { evento, eventoUnaVez, iniciarAnalitica, pantalla } from "./analitica";
 import { eur, pct } from "./formato";
 import { GLOSARIO, iniciarGlosario, termino } from "./glosario";
 import * as graficos from "./graficos";
-import { ENCAJE, JUEGOS, juegoPorId, palancasJuego, type Juego } from "./juegos";
+import { factorPago, FUENTE_PUBLICO, GENEROS } from "./publico";
+import { ENCAJE, JUEGOS, juegoPorId, palancasJuego, segmentosJuego, type Juego } from "./juegos";
 import {
   agresividad, codificar, comparar, costeEsperadoGacha, decodificar, nivelAgresividad, resumirComparacion, type Comparacion,
 } from "./logica";
@@ -134,7 +135,7 @@ function pedir(runs: number) {
     enCurso = true;
     document.body.classList.add("calculando");
     const conB = comparando();
-    const peticion: Peticion = { id: ++ultimoId, A: { ...estado.A }, B: conB ? { ...estado.B } : null, sin: sin(), runs };
+    const peticion: Peticion = { id: ++ultimoId, A: { ...estado.A }, B: conB ? { ...estado.B } : null, segmentos: segmentosJuego(estado.juego), runs };
     worker.postMessage(peticion);
   }, runs < 50 ? 20 : 150);
 }
@@ -267,6 +268,15 @@ const enlace = (f?: { titulo: string; url: string }) =>
   f ? ` <a href="${f.url}" target="_blank" rel="noopener">${f.titulo}</a>` : "";
 const NOMBRE_SIN: Record<Fuente, string> = { tienda: "Tienda", gacha: "Gacha", pase: "Pase de batalla", anuncios: "Anuncios" };
 
+/** Fila que explica cuántos jugadores pagan en la demo. Asignar un género a cada juego es decisión nuestra. */
+function htmlPublico(j: Juego) {
+  const veces = factorPago(j.genero).toLocaleString("es-ES", { maximumFractionDigits: 1 });
+  const texto = j.genero
+    ? `Se cuenta como juego de ${GENEROS[j.genero].nombre}. La proporción sale de comparar cuánta gente paga en ese género con la media, en Estados Unidos. Elegir el género es decisión nuestra.${enlace(FUENTE_PUBLICO)}`
+    : "No hay un dato para su género, así que usa el público general.";
+  return `<li><span class="d-nom">Jugadores que pagan <span class="d-sup">supuesto</span></span><b class="num">${j.genero ? `×${veces} la media` : "la media"}</b><span class="d-txt">${texto}</span></li>`;
+}
+
 function prepararJuego() {
   const j = estado.juego;
   if (!j) return;
@@ -282,9 +292,9 @@ function prepararJuego() {
   $("j-falta").textContent = j.falta;
   $("j-experimentos").innerHTML = htmlExperimentos(experimentosDe(palancasJuego(j), j.sin));
   $("j-ley").innerHTML = leyendaFuentes(j.sin);
-  const supuestos = j.datos.filter((d) => d.supuesto).length;
-  $("j-datos-nota").textContent = `${j.datos.length - supuestos} con fuente, ${supuestos} ${supuestos === 1 ? "supuesto" : "supuestos"}`;
-  $("j-lista").innerHTML = j.datos.map((d) => {
+  const supuestos = j.datos.filter((d) => d.supuesto).length + 1; // el público siempre cuenta como supuesto
+  $("j-datos-nota").textContent = `${j.datos.length + 1 - supuestos} con fuente, ${supuestos} ${supuestos === 1 ? "supuesto" : "supuestos"}`;
+  $("j-lista").innerHTML = htmlPublico(j) + j.datos.map((d) => {
     const p = TODAS.find((x) => x.k === d.k);
     const nombre = p ? p.nombre.replace("…", "") : NOMBRE_SIN[d.k as Fuente];
     const valor = p ? p.fmt(palancasJuego(j)[p.k]) : "no se incluye";
@@ -533,7 +543,7 @@ function pintarDetalles() {
   $("mk-d30").textContent = pct(B.retencion[29].p50, 1);
   graficos.retencion($("ch-ret"), $("ley-ret"), A, B);
   graficos.fuentes($("ch-fuentes"), A, B);
-  graficos.quienPaga($("ch-quien"), A, B);
+  graficos.quienPaga($("ch-quien"), A, B, segmentosJuego(estado.juego).cuota);
 }
 
 // Pestañas

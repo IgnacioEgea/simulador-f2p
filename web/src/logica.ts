@@ -63,9 +63,10 @@ export const costeEsperadoGacha = (pl: Palancas) =>
 const NADA: PorSegmento = [0, 0, 0, 0];
 
 /** Jugadores que nunca gastan en las formas de pago que el juego no tiene. Los anuncios se quitan con `adsTope = 0`. */
-export function segmentosSin(sin: readonly Fuente[]): ParametrosSegmentos {
+export function segmentosSin(sin: readonly Fuente[], cuota: PorSegmento = SEGMENTOS_DEFECTO.cuota): ParametrosSegmentos {
   return {
     ...SEGMENTOS_DEFECTO,
+    cuota,
     ...(sin.includes("tienda") && { pCompra: NADA }),
     ...(sin.includes("gacha") && { presupGacha: NADA }),
     ...(sin.includes("pase") && { pPase: NADA }),

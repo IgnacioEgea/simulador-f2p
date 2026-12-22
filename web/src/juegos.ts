@@ -1,14 +1,16 @@
 /**
  * Demos: el diseño de monetización de 10 juegos conocidos, traducido a las palancas del simulador.
  *
- * Los 10.000 jugadores virtuales son los mismos en todas las demos: solo cambia el diseño. Las cifras NO
- * son una estimación de lo que gana cada juego. Cada valor lleva su fuente o la marca de supuesto.
+ * En cada demo cambian el diseño y la proporción de jugadores que pagan, según el género (publico.ts). Las
+ * cifras NO son una estimación de lo que gana cada juego. Cada valor lleva su fuente o la marca de supuesto.
  *
  * Regla para editar este archivo: ninguna afirmación sobre un juego real sin enlace a su fuente, y nada de
  * juicios sobre la empresa. Lo que no se pueda comprobar se dice que no se ha podido comprobar.
  * Precios en dólares pasados a euros 1:1 (como en el resto del modelo) y redondeados al paso del control.
  */
-import { PALANCAS_DEFECTO, type Fuente, type Palancas } from "@motor";
+import { PALANCAS_DEFECTO, type Fuente, type Palancas, type ParametrosSegmentos } from "@motor";
+import { segmentosSin } from "./logica";
+import { cuotaDe, type Genero } from "./publico";
 
 export interface Enlace {
   titulo: string;
@@ -29,6 +31,8 @@ export interface Juego {
   icono: string;
   /** Cómo gana dinero, en una línea. */
   resumen: string;
+  /** Género para el público (asignación nuestra). null = público general, sin dato para ese género. */
+  genero: Genero | null;
   palancas: Partial<Palancas>;
   /** Formas de ganar dinero que el juego no tiene (o que el modelo no puede representar). */
   sin: Fuente[];
@@ -45,6 +49,7 @@ const ADS_SUPUESTO = "No hay una cifra pública de cuántos al día.";
 export const JUEGOS: Juego[] = [
   {
     id: "genshin", nombre: "Genshin Impact", icono: "⚔️", resumen: "Personajes al azar y pase",
+    genero: "rpg",
     palancas: { gachaP: 0.006, gachaPity: 90, gachaCoste: 2, gachaCada: 21, pasePrecio: 10, paseDias: 42, adsTope: 0 },
     sin: ["anuncios"],
     datos: [
@@ -60,6 +65,7 @@ export const JUEGOS: Juego[] = [
   },
   {
     id: "fgo", nombre: "Fate/Grand Order", icono: "🔮", resumen: "Personajes al azar",
+    genero: "rpg",
     palancas: { gachaP: 0.008, gachaPity: 330, gachaCoste: 1.5, gachaCada: 14, adsTope: 0 },
     sin: ["pase", "anuncios"],
     datos: [
@@ -73,6 +79,7 @@ export const JUEGOS: Juego[] = [
   },
   {
     id: "pokemon-pocket", nombre: "Pokémon TCG Pocket", icono: "🃏", resumen: "Sobres de cartas y pase mensual",
+    genero: "mesa",
     palancas: { gachaP: 0.0165, gachaPity: 100, gachaCoste: 1.25, gachaCada: 30, pasePrecio: 10, paseDias: 30, adsTope: 0 },
     sin: ["anuncios"],
     datos: [
@@ -88,6 +95,7 @@ export const JUEGOS: Juego[] = [
   },
   {
     id: "lol", nombre: "League of Legends", icono: "🏰", resumen: "Aspectos, pase largo y premios al azar",
+    genero: null,
     palancas: { gachaP: 0.005, gachaPity: 80, gachaCoste: 3, gachaCada: 41, pasePrecio: 13, paseDias: 68, adsTope: 0 },
     sin: ["anuncios"],
     datos: [
@@ -103,6 +111,7 @@ export const JUEGOS: Juego[] = [
   },
   {
     id: "fortnite", nombre: "Fortnite", icono: "🏗️", resumen: "Tienda de aspectos y pase de batalla",
+    genero: "disparos",
     palancas: { pasePrecio: 9, paseDias: 88, adsTope: 0 },
     sin: ["gacha", "anuncios"],
     datos: [
@@ -114,6 +123,7 @@ export const JUEGOS: Juego[] = [
   },
   {
     id: "brawl-stars", nombre: "Brawl Stars", icono: "🌵", resumen: "Pase mensual y tienda",
+    genero: "accion",
     palancas: { pasePrecio: 9, paseDias: 29, adsTope: 0 },
     sin: ["gacha", "anuncios"],
     datos: [
@@ -121,11 +131,12 @@ export const JUEGOS: Juego[] = [
       { k: "paseDias", texto: "Del 4 de marzo al 2 de abril de 2026: 29 días.", fuente: { titulo: "Sportsdunia (marzo de 2026)", url: "https://www.sportsdunia.com/gaming/brawl-stars-sands-of-time-brawl-pass-march-2026" } },
       { k: "anuncios", texto: "En 2018 anunció que quitaba los anuncios. No se ha comprobado si han vuelto.", fuente: { titulo: "Pocket Gamer", url: "https://www.pocketgamer.com/brawl-stars/brawl-stars-is-set-to-remove-ads-indefinitely" } },
     ],
-    encaje: { nivel: "parte", texto: "Sale por debajo de la demo de Genshin Impact, igual que en los ingresos por descarga publicados (4,15 $ frente a 19,76 $). Pero sale casi igual que la de Royal Match, y ahí la cifra publicada es más del doble (9,80 $).", fuente: APPMAGIC },
+    encaje: { nivel: "parte", texto: "Es el más bajo de los cuatro juegos de esta lista con ingresos por descarga publicados en la misma fuente (4,15 $), y también en la simulación. Pero depende del género: si se cuenta como juego de disparos en vez de acción, la simulación lo pone por encima de Candy Crush.", fuente: APPMAGIC },
     falta: "Los premios al azar que pueda dar el juego y la versión Plus del pase.",
   },
   {
     id: "clash-royale", nombre: "Clash Royale", icono: "👑", resumen: "Pase de temporada y tienda",
+    genero: "estrategia",
     palancas: { pasePrecio: 12, paseDias: 28, adsTope: 0 },
     sin: ["gacha", "anuncios"],
     datos: [
@@ -138,17 +149,19 @@ export const JUEGOS: Juego[] = [
   },
   {
     id: "candy-crush", nombre: "Candy Crush Saga", icono: "🍬", resumen: "Tienda y algún anuncio",
+    genero: "match",
     palancas: { adsTope: 1 },
     sin: ["gacha", "pase"],
     datos: [
       { k: "adsTope", supuesto: true, texto: `Los vídeos con premio solo les salen a algunos jugadores. ${ADS_SUPUESTO}`, fuente: { titulo: "Comunidad de King", url: "https://community.king.com/en/candy-crush-saga/discussion/589491/request-to-restore-rewarded-video-ads-on-my-candy-crush-saga-account" } },
       { k: "pase", texto: "Según un mensaje sin fecha de su comunidad, el pase va de martes a domingo. El simulador no baja de 14 días.", fuente: { titulo: "Comunidad de King", url: "https://community.king.com/en/candy-crush-saga/discussion/482495/about-season-pass" } },
     ],
-    encaje: { nivel: "no", texto: "La simulación lo deja en la mitad que la demo de Brawl Stars, y los ingresos por descarga publicados dicen lo contrario: 5,65 $ frente a 4,15 $.", fuente: APPMAGIC },
-    falta: "El pase y cuánto gasta su público, que no se conoce.",
+    encaje: { nivel: "parte", texto: "Queda por debajo de Royal Match y por encima de Brawl Stars, igual que en los ingresos por descarga publicados (5,65 $, frente a 9,80 $ y 4,15 $). Pero si Brawl Stars se cuenta como juego de disparos en vez de acción, el orden entre los dos se invierte.", fuente: APPMAGIC },
+    falta: "El pase y cuánto gasta cada comprador, que no se conoce.",
   },
   {
     id: "royal-match", nombre: "Royal Match", icono: "🤴", resumen: "Puzles sin anuncios, con pase mensual",
+    genero: "match",
     palancas: { pasePrecio: 10, paseDias: 30, adsTope: 0 },
     sin: ["gacha", "anuncios"],
     datos: [
@@ -156,11 +169,12 @@ export const JUEGOS: Juego[] = [
       { k: "paseDias", texto: "Dura un mes.", fuente: { titulo: "Dream Games", url: "https://dreamgames.helpshift.com/hc/az/3-royal-match/faq/112-royal-pass" } },
       { k: "anuncios", texto: "Sin anuncios, según un artículo de 2024.", fuente: { titulo: "Esports.net", url: "https://www.esports.net/news/mobile-games/how-does-royal-match-make-money/" } },
     ],
-    encaje: { nivel: "no", texto: "La simulación lo deja casi igual que la demo de Brawl Stars, y los ingresos por descarga publicados son más del doble: 9,80 $ frente a 4,15 $. El simulador usa el mismo público en todas las demos, y eso puede explicar la diferencia.", fuente: APPMAGIC },
-    falta: "Cuánto gasta su público, que no se conoce, y pagar por movimientos extra dentro de un nivel.",
+    encaje: { nivel: "si", texto: "De los cuatro juegos de esta lista con ingresos por descarga publicados en la misma fuente, es el segundo (9,80 $), y en la simulación también. Solo se compara el orden, no la cantidad.", fuente: APPMAGIC },
+    falta: "Cuánto gasta cada comprador, que no se conoce, y pagar por movimientos extra dentro de un nivel.",
   },
   {
     id: "subway-surfers", nombre: "Subway Surfers", icono: "🛹", resumen: "Anuncios y tienda",
+    genero: "accion",
     palancas: { adsTope: 6 },
     sin: ["gacha", "pase"],
     datos: [
@@ -168,7 +182,7 @@ export const JUEGOS: Juego[] = [
       { k: "adsEcpm", texto: "El valor general del simulador, no el de este juego.", supuesto: true },
       { k: "pase", texto: "La ficha de la App Store consultada no muestra ningún pase de pago.", fuente: { titulo: "App Store", url: "https://apps.apple.com/in/app/id512939461" } },
     ],
-    encaje: { nivel: "no", texto: "En la simulación un 70 % del dinero viene de la tienda. Según Levvvel, el juego se financia sobre todo con anuncios.", fuente: { titulo: "Levvvel", url: "https://levvvel.com/statistics/subway-surfers/" } },
+    encaje: { nivel: "no", texto: "En la simulación un 60 % del dinero viene de la tienda. Según Levvvel, el juego se financia sobre todo con anuncios.", fuente: { titulo: "Levvvel", url: "https://levvvel.com/statistics/subway-surfers/" } },
     falta: "Los anuncios que salen sin elegirlos, las cajas sorpresa y cuánto compra su público, que no se conoce.",
   },
 ];
@@ -177,6 +191,9 @@ export const juegoPorId = (id: string | null) => JUEGOS.find((j) => j.id === id)
 
 /** Palancas completas de un juego (o las del juego de ejemplo si no hay ninguno). */
 export const palancasJuego = (j: Juego | null): Palancas => ({ ...PALANCAS_DEFECTO, ...j?.palancas });
+
+/** Público de un juego: proporción de pagadores de su género y formas de pago que tiene. */
+export const segmentosJuego = (j: Juego | null): ParametrosSegmentos => segmentosSin(j?.sin ?? [], cuotaDe(j?.genero ?? null));
 
 export const ENCAJE: Record<Encaje, { icono: string; clase: string; titulo: string }> = {
   si: { icono: "✓", clase: "verde", titulo: "Coincide en lo que se puede comparar" },

@@ -3,7 +3,7 @@ export const GLOSARIO: Record<string, [titulo: string, definicion: string, categ
   f2p: ["Free-to-play (F2P)", "Juego que se descarga gratis. Gana dinero con compras dentro del juego y con anuncios.", "Conceptos"],
   version: ["Original y tu cambio (test A/B)", "Dos configuraciones del mismo juego: la original y otra con lo que quieres probar. Comparar las dos es lo que en la industria se llama un test A/B.", "Conceptos"],
   palanca: ["Palanca", "Una decisión de diseño que puedes ajustar, como un precio o el número de anuncios.", "Conceptos"],
-  segmentos: ["Tipos de jugador", "No pagadores (96,5 %): nunca pagan. Minnows (2,5 %): gastan poco. Dolphins (0,8 %): gasto medio. Whales (0,2 %): gastan mucho.", "Conceptos"],
+  segmentos: ["Tipos de jugador", "En el juego de ejemplo: no pagadores (96,5 %): nunca pagan. Minnows (2,5 %): gastan poco. Dolphins (0,8 %): gasto medio. Whales (0,2 %): gastan mucho. En las demos cambia cuántos pagan según el género del juego.", "Conceptos"],
   arpu: ["ARPU", "Ingresos medios por jugador. Se divide todo lo que gana el juego entre todas las personas que lo instalaron, paguen o no.", "Métricas"],
   conversion: ["Conversión", "Porcentaje de jugadores que pagan al menos una vez.", "Métricas"],
   arppu: ["ARPPU", "Gasto medio de quienes pagan. Es como el ARPU, pero solo cuenta a los jugadores que han pagado algo.", "Métricas"],

@@ -54,8 +54,7 @@ const NOMBRE_SEG = ["No pagan", "Gastan poco", "Gasto medio", "Gastan mucho"];
 const pila = (valores: readonly number[], etiqueta: string) =>
   `<div class="pila">${valores.map((v, s) => `<div class="s${s}" style="flex:0 0 calc(${Math.max(v * 100, 0.6)}% - 2px)" title="${NOMBRE_SEG[s]}: ${pct(v, 1)} de ${etiqueta}">${v > 0.08 ? Math.round(v * 100) + " %" : ""}</div>`).join("")}</div>`;
 
-export function quienPaga(el: HTMLElement, A: ResumenVersion, B: ResumenVersion | null) {
-  const cuota = SEGMENTOS_DEFECTO.cuota;
+export function quienPaga(el: HTMLElement, A: ResumenVersion, B: ResumenVersion | null, cuota: readonly number[] = SEGMENTOS_DEFECTO.cuota) {
   let html = `<p class="titular">Solo <em>${pct(cuota[3], 1)}</em> de los jugadores (los ${termino("segmentos", "whales")}) aporta el <em>${pct(A.repartoIngresos[3], 0)}</em> del dinero.</p>
     <div class="quien-fila"><span class="lab">Cómo se reparten los jugadores</span>${pila(cuota, "los jugadores")}</div>
     <div class="quien-fila"><span class="lab"><i class="dot a"></i> Cómo se reparte el dinero${B ? " en el original" : ""}</span>${pila(A.repartoIngresos, "el dinero")}</div>`;

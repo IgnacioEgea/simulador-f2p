@@ -1,14 +1,13 @@
 /// <reference lib="webworker" />
 /** Ejecuta las simulaciones fuera del hilo principal para que la página no se congele. */
-import { calibrar, monteCarlo, percentil, resumir, type Fuente, type Palancas, type Rango, type Resumen, type ResultadoSimulacion } from "@motor";
-import { segmentosSin } from "./logica";
+import { calibrar, monteCarlo, percentil, resumir, type Palancas, type ParametrosSegmentos, type Rango, type Resumen, type ResultadoSimulacion } from "@motor";
 
 export interface Peticion {
   id: number;
   A: Palancas;
   B: Palancas | null;
-  /** Formas de ganar dinero que el juego no tiene. */
-  sin: Fuente[];
+  /** Público del juego: quién paga y en qué. */
+  segmentos: ParametrosSegmentos;
   runs: number;
 }
 export interface ResumenVersion extends Resumen {
@@ -30,7 +29,16 @@ export interface Respuesta {
   ms: number;
 }
 
-const { r1, b } = calibrar();
+/**
+ * La curva se calibra para cada público, de modo que la retención de partida sea la misma en todos:
+ * no hay una fuente de retención a 30 días por género.
+ */
+let curva: { clave: string; r1: number; b: number } | null = null;
+function curvaDe(segmentos: ParametrosSegmentos) {
+  const clave = segmentos.cuota.join();
+  if (curva?.clave !== clave) curva = { clave, ...calibrar(undefined, segmentos) };
+  return { r1: curva.r1, b: curva.b };
+}
 
 const METRICAS: Record<Metrica, (r: ResultadoSimulacion) => number> = {
   arpu: (r) => r.arpu,
@@ -41,8 +49,8 @@ const METRICAS: Record<Metrica, (r: ResultadoSimulacion) => number> = {
   d30: (r) => r.retencion[29],
 };
 
-function correr(palancas: Palancas, sin: Fuente[], runs: number) {
-  const res = monteCarlo({ r1, b, palancas, segmentos: segmentosSin(sin), n: 10_000 }, runs);
+function correr(palancas: Palancas, segmentos: ParametrosSegmentos, runs: number) {
+  const res = monteCarlo({ ...curvaDe(segmentos), palancas, segmentos, n: 10_000 }, runs);
   const porSeg = [0, 1, 2, 3].map((s) => percentil(res.map((x) => x.ingresosSeg.reduce((t, f) => t + f[s], 0)), 50));
   const total = porSeg.reduce((a, c) => a + c, 0) || 1;
   const resumen: ResumenVersion = { ...resumir(res), repartoIngresos: porSeg.map((v) => v / total) };
@@ -59,10 +67,10 @@ function diferencias(a: ResultadoSimulacion[], bb: ResultadoSimulacion[]): Recor
 }
 
 self.onmessage = (e: MessageEvent<Peticion>) => {
-  const { id, A, B, sin, runs } = e.data;
+  const { id, A, B, segmentos, runs } = e.data;
   const t0 = performance.now();
-  const ra = correr(A, sin, runs);
-  const rb = B ? correr(B, sin, runs) : null;
+  const ra = correr(A, segmentos, runs);
+  const rb = B ? correr(B, segmentos, runs) : null;
   const respuesta: Respuesta = {
     id, A: ra.resumen, B: rb ? rb.resumen : null, dif: rb ? diferencias(ra.res, rb.res) : null, runs, ms: 0,
   };
