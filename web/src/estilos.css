@@ -264,7 +264,7 @@ body.calculando .tiles, body.calculando .veredicto, body.calculando .kpi .v { op
 @media (max-width: 520px) { .marca span { display: none } }
 
 .wrap.estrecho { max-width: 860px; gap: 18px }
-#v-resultado .wrap, #v-detalles .wrap { margin-top: 24px }
+#v-juego .wrap, #v-resultado .wrap, #v-detalles .wrap { margin-top: 24px }
 .paso { display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; color: var(--ink-3); margin-bottom: 6px }
 .paso .n { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--panel); display: grid; place-items: center; font: 700 12px var(--f-display); letter-spacing: 0 }
 .card h2 { font-size: 22px }

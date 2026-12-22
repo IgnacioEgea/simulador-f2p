@@ -68,7 +68,7 @@ describe("contraste con la realidad", () => {
   it("fallos conocidos: Royal Match casi igual que Brawl Stars, Candy Crush en la mitad, Subway Surfers vive de la tienda", () => {
     expect(Math.abs(arpu("royal-match") / arpu("brawl-stars") - 1)).toBeLessThan(0.1);
     expect(arpu("candy-crush") / arpu("brawl-stars")).toBeCloseTo(0.5, 1);
-    expect(fuente("subway-surfers", "tienda")).toBeGreaterThan(fuente("subway-surfers", "anuncios"));
+    expect(fuente("subway-surfers", "tienda") / arpu("subway-surfers")).toBeCloseTo(0.7, 1);
   });
 });
 

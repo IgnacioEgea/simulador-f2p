@@ -164,7 +164,7 @@ export const JUEGOS: Juego[] = [
       { k: "adsEcpm", texto: "6,70 € por cada 1.000 vídeos, el valor general del simulador." },
       { k: "pase", texto: "La App Store no muestra ningún pase de pago.", fuente: { titulo: "App Store", url: "https://apps.apple.com/in/app/id512939461" } },
     ],
-    encaje: { nivel: "no", texto: "Acierta en que es el que menos gana por jugador. Pero dice que casi todo viene de la tienda, y el juego real vive sobre todo de los anuncios. El simulador le da los mismos compradores que a los demás.", fuente: { titulo: "Levvvel (2026)", url: "https://levvvel.com/statistics/subway-surfers/" } },
+    encaje: { nivel: "no", texto: "Acierta en que es el que menos gana por jugador. Pero dice que la mayor parte viene de la tienda (un 70 %), y el juego real vive sobre todo de los anuncios. El simulador le da los mismos compradores que a los demás.", fuente: { titulo: "Levvvel (2026)", url: "https://levvvel.com/statistics/subway-surfers/" } },
     falta: "Los anuncios que salen sin elegirlos y un público que casi nunca compra.",
   },
 ];
