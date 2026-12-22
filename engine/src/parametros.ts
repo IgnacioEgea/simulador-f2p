@@ -46,6 +46,8 @@ export interface Palancas {
   adsTope: number;
   /** Ingreso por cada 1.000 anuncios vistos (€). */
   adsEcpm: number;
+  /** Anuncios al día que salen sin elegirlos. Solo los ve quien aún no ha comprado nada. */
+  adsForzados: number;
 }
 
 export interface Efectos {
@@ -63,6 +65,8 @@ export interface Efectos {
   paseActivo: number;
   /** Aumento del abandono por cada anuncio ofrecido por encima de lo que tolera. */
   adsPresion: number;
+  /** Lo que paga un anuncio forzado en relación con uno con recompensa. */
+  adsForzadoValor: number;
 }
 
 export const SIGMA_LOGNORMAL = 0.8;
@@ -90,6 +94,7 @@ export const PALANCAS_DEFECTO: Palancas = {
   paseValor: 1.0,
   adsTope: 3,
   adsEcpm: 6.7, // TopOn H1 2025, vídeo con recompensa, Android midcore (6,70 $; 1 $ ≈ 1 €)
+  adsForzados: 0,
 };
 
 export const EFECTOS_DEFECTO: Efectos = {
@@ -100,6 +105,7 @@ export const EFECTOS_DEFECTO: Efectos = {
   presupuestoDias: 30,
   paseActivo: 0.8,
   adsPresion: 0.03,
+  adsForzadoValor: 0.775, // TopOn H1 2025, juegos casual: 2,34/3,02 $ en Android y 7,52/9,72 $ en iOS
 };
 
 /** Retención objetivo por día. GameAnalytics 2026, cuartil superior móvil (datos de 2025). */

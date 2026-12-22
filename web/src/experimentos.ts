@@ -32,7 +32,7 @@ export function experimentosDe(base: Palancas = PALANCAS_DEFECTO, sin: readonly 
     ads === 0
       ? { pregunta: "¿Y si añado anuncios?", detalle: "De ninguno a 3 vídeos al día", valor: 3 }
       : ads > 4
-        ? { pregunta: "¿Y si quito la mitad de los anuncios?", detalle: `De ${ads} a ${Math.floor(ads / 2)} vídeos al día`, valor: Math.floor(ads / 2) }
+        ? { pregunta: "¿Y si ofrezco la mitad de anuncios con premio?", detalle: `De ${ads} a ${Math.floor(ads / 2)} vídeos al día`, valor: Math.floor(ads / 2) }
         : { pregunta: "¿Y si pongo el doble de anuncios?", detalle: `De ${ads} a ${ads * 2} vídeos al día`, valor: ads * 2 };
   const todos: (Experimento & { de: Fuente })[] = [
     { id: "anuncios", de: "anuncios", icono: "📺", ...anuncios, k: "adsTope", grafico: "retencion", control: "Anuncios que se ofrecen al día" },

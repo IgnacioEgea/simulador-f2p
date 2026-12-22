@@ -57,11 +57,13 @@ export const GRUPOS: Grupo[] = [
     ],
   },
   {
-    id: "ads", icono: "📺", nombre: "Anuncios con recompensa", term: "ads", color: "var(--src-ads)", nota: "Vídeos opcionales a cambio de premios.",
+    id: "ads", icono: "📺", nombre: "Anuncios", term: "ads", color: "var(--src-ads)", nota: "Vídeos opcionales a cambio de premios y anuncios que salen solos.",
     palancas: [
-      { k: "adsTope", nombre: "Anuncios que se ofrecen al día", min: 0, max: 8, step: 1, fmt: (v) => String(v),
+      { k: "adsTope", nombre: "Anuncios con premio que se ofrecen al día", min: 0, max: 8, step: 1, fmt: (v) => String(v),
         ayuda: "El simulador supone que quien no paga acepta unos 3 al día. Ofrecer más molesta y hace que algunos abandonen." },
-      { k: "adsEcpm", nombre: "Lo que se cobra por 1.000 anuncios", term: "ecpm", min: 1, max: 25, step: 0.1, fmt: (v) => eur(v, 1),
+      { k: "adsForzados", nombre: "Anuncios que salen solos al día", min: 0, max: 12, step: 0.5, fmt: (v) => v.toLocaleString("es-ES"),
+        ayuda: "Los ve quien aún no ha comprado nada. El simulador supone que cada uno molesta igual que un anuncio con premio de más. Pagan un 22 % menos que los que dan premio (TopOn, juegos casuales, 2025)." },
+      { k: "adsEcpm", nombre: "Lo que se cobra por 1.000 anuncios con premio", term: "ecpm", min: 1, max: 25, step: 0.1, fmt: (v) => eur(v, 1),
         ayuda: "Depende del país y del móvil. 6,7 € es lo habitual en Android para juegos de este tipo." },
     ],
   },
