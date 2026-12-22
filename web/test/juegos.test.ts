@@ -1,14 +1,19 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { calibrar, monteCarlo, PALANCAS_DEFECTO, resumir, type Fuente, type Resumen } from "@motor";
 import { experimentosDe, palancasDe } from "../src/experimentos";
-import { JUEGOS, palancasJuego } from "../src/juegos";
-import { codificar, costeEsperadoGacha, decodificar, segmentosSin } from "../src/logica";
+import { JUEGOS, palancasJuego, segmentosJuego, type Juego } from "../src/juegos";
+import { codificar, costeEsperadoGacha, decodificar } from "../src/logica";
 import { ajustar, TODAS } from "../src/palancas";
+import { cuotaDe, factorPago, GENEROS, type Genero } from "../src/publico";
 
 const res: Record<string, Resumen> = {};
+const simular = (j: Juego) => {
+  const segmentos = segmentosJuego(j);
+  const { r1, b } = calibrar(undefined, segmentos);
+  return resumir(monteCarlo({ r1, b, palancas: palancasJuego(j), segmentos }, 50));
+};
 beforeAll(() => {
-  const { r1, b } = calibrar();
-  for (const j of JUEGOS) res[j.id] = resumir(monteCarlo({ r1, b, palancas: palancasJuego(j), segmentos: segmentosSin(j.sin) }, 50));
+  for (const j of JUEGOS) res[j.id] = simular(j);
 });
 const arpu = (id: string) => res[id].arpu.p50;
 const fuente = (id: string, f: Fuente) => res[id].ingresosFuente[f].p50;
@@ -56,16 +61,20 @@ describe("contraste con la realidad", () => {
   it("Fortnite: la tienda da más que el pase", () => {
     expect(fuente("fortnite", "tienda")).toBeGreaterThan(fuente("fortnite", "pase"));
   });
-  it("orden frente a los ingresos por descarga: Brawl Stars por debajo de Genshin", () => {
-    expect(arpu("brawl-stars")).toBeLessThan(arpu("genshin"));
+  it("mismo orden que los ingresos por descarga publicados: Genshin, Royal Match, Candy Crush, Brawl Stars", () => {
+    const publicado = ["genshin", "royal-match", "candy-crush", "brawl-stars"];
+    expect(orden().filter((id) => publicado.includes(id))).toEqual(publicado);
+  });
+  it("ese orden depende del género: como juego de disparos, Brawl Stars adelanta a Candy Crush pero no a Royal Match", () => {
+    const v = simular({ ...juego("brawl-stars"), genero: "disparos" }).arpu.p50;
+    expect(v).toBeGreaterThan(arpu("candy-crush"));
+    expect(v).toBeLessThan(arpu("royal-match"));
   });
   it("toda comparación con la realidad cita su fuente", () => {
     for (const j of JUEGOS) expect(!!j.encaje.fuente, j.id).toBe(j.encaje.nivel !== "sin-datos");
   });
-  it("fallos conocidos: Royal Match casi igual que Brawl Stars, Candy Crush en la mitad, Subway Surfers vive de la tienda", () => {
-    expect(Math.abs(arpu("royal-match") / arpu("brawl-stars") - 1)).toBeLessThan(0.1);
-    expect(arpu("candy-crush") / arpu("brawl-stars")).toBeCloseTo(0.5, 1);
-    expect(fuente("subway-surfers", "tienda") / arpu("subway-surfers")).toBeCloseTo(0.7, 1);
+  it("fallo conocido: Subway Surfers vive más de la tienda que de los anuncios", () => {
+    expect(fuente("subway-surfers", "tienda") / arpu("subway-surfers")).toBeCloseTo(0.6, 1);
   });
 });
 
@@ -75,5 +84,18 @@ describe("enlaces", () => {
     const q = new URLSearchParams();
     codificar(B, "b", q, A);
     expect(decodificar(q, "b", A)).toEqual(B);
+  });
+});
+
+describe("público por género", () => {
+  it("la cuota suma 1 y sin género es la del modelo", () => {
+    for (const g of [null, ...(Object.keys(GENEROS) as Genero[])]) {
+      const c = cuotaDe(g);
+      expect(c.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
+      expect(1 - c[0]).toBeCloseTo(0.035 * factorPago(g), 12);
+    }
+  });
+  it("no cambia la retención de partida", () => {
+    for (const j of JUEGOS.filter((x) => x.id !== "subway-surfers")) expect(res[j.id].retencion[29].p50, j.id).toBeCloseTo(0.018, 2);
   });
 });
