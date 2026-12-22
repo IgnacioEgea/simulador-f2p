@@ -20,12 +20,14 @@ PALANCAS_DEFECTO = dict(
     gacha_p=0.006, gacha_pity=90, gacha_coste=2.0, gacha_cada=21,
     pase_precio=10.0, pase_dias=30, pase_valor=1.0,
     ads_tope=3, ads_ecpm=6.7,  # TopOn H1 2025: rewarded video, Android midcore ($6,70; se usa 1 $ ≈ 1 €)
+    ads_forzados=0,            # anuncios al día que salen sin elegirlos, a quien aún no ha comprado nada
 )
 EFECTOS = dict(  # supuestos propios sobre el multiplicador de abandono M
     gacha_exito=0.9, gacha_fracaso=1.1, gacha_dias=7,
     gacha_umbral_persigue=0.5,  # persigue el premio si su presupuesto cubre ≥ 50 % del coste esperado
     presupuesto_dias=30,        # el presupuesto de gacha es mensual (fatiga de banners)
     pase_activo=0.8, ads_presion=0.03,
+    ads_forzado_valor=0.775,    # lo que paga un anuncio forzado frente a uno con recompensa (TopOn H1 2025, casual)
 )
 OBJETIVO = {1: 0.30, 7: 0.065, 30: 0.017}  # GameAnalytics 2026, cuartil superior (datos 2025)
 DIAS = 90
@@ -180,7 +182,7 @@ def simular(r1, b, palancas=None, n=10_000, dias=DIAS, semilla=0, seg_params=Non
     retencion = np.zeros(dias)
 
     vistas = np.minimum(pl["ads_tope"], SEG["ads_tolera"][seg])
-    M_ads = 1 + ef["ads_presion"] * np.maximum(0, pl["ads_tope"] - SEG["ads_tolera"][seg])
+    ads_de_mas = np.maximum(0, pl["ads_tope"] - SEG["ads_tolera"][seg])
     p_tienda = SEG["p_compra"][seg] * pl["precio"] ** (-SEG["elasticidad"][seg])
     ticket_medio = SEG["ticket"][seg] * pl["precio"]
     p_pase = np.clip(SEG["p_pase"][seg] * (pl["pase_precio"] / 10) ** -1 * pl["pase_valor"] ** 0.5, 0, 1)
@@ -189,7 +191,9 @@ def simular(r1, b, palancas=None, n=10_000, dias=DIAS, semilla=0, seg_params=Non
         temporada = (t - 1) // pl["pase_dias"]
         # 1. multiplicador de abandono
         # la presión de anuncios solo cuenta desde el día 2 (el día 1 aún no ha visto anuncios)
-        M = M_ads.copy() if t >= 2 else np.ones(n)
+        # los anuncios forzados cuentan como no tolerados y desaparecen con la primera compra
+        forzados = np.where(ha_pagado, 0, pl["ads_forzados"])
+        M = 1 + ef["ads_presion"] * (ads_de_mas + forzados) if t >= 2 else np.ones(n)
         M *= np.where(gacha_hasta >= t, gacha_mult, 1.0)
         M *= np.where(pase_temporada == temporada, ef["pase_activo"], 1.0)
         # 2. abandono
@@ -201,7 +205,7 @@ def simular(r1, b, palancas=None, n=10_000, dias=DIAS, semilla=0, seg_params=Non
         u_tienda, u_pase, u_gacha, z_ticket = sorteos.del_dia(t)
         s = seg[idx]
         # 3a. anuncios
-        r_ads = vistas[idx] * pl["ads_ecpm"] / 1000
+        r_ads = (vistas[idx] + forzados[idx] * ef["ads_forzado_valor"]) * pl["ads_ecpm"] / 1000
         ingresos["anuncios"][t - 1] = r_ads.sum()
         np.add.at(ingresos_seg[3], s, r_ads)
         # 3b. tienda

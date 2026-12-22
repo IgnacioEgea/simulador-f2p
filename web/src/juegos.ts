@@ -175,15 +175,17 @@ export const JUEGOS: Juego[] = [
   {
     id: "subway-surfers", nombre: "Subway Surfers", icono: "🛹", resumen: "Anuncios y tienda",
     genero: "accion",
-    palancas: { adsTope: 6 },
+    palancas: { adsTope: 6, adsForzados: 6.5, adsEcpm: 4.5 },
     sin: ["gacha", "pase"],
     datos: [
       { k: "adsTope", supuesto: true, texto: `Ofrece vídeos a cambio de premios. ${ADS_SUPUESTO}`, fuente: { titulo: "FoxData", url: "https://foxdata.com/en/blogs/subway-surfers-ingenious-monetization-strategies/" } },
-      { k: "adsEcpm", texto: "El valor general del simulador, no el de este juego.", supuesto: true },
+      { k: "adsForzados", supuesto: true, texto: "<a href='https://foxdata.com/en/blogs/subway-surfers-ingenious-monetization-strategies/' target='_blank' rel='noopener'>FoxData</a> dice que el juego tiene anuncios que salen solos, pero no cuántos. El cálculo es nuestro: unos 23 minutos de juego al día, como el 25 % de los juegos con más tiempo de uso (<a href='https://gamedevreports.substack.com/p/gameanalytics-mobile-and-pc-game' target='_blank' rel='noopener'>GameAnalytics</a>), y un anuncio cada 3,5 minutos, el punto medio del intervalo de 2 a 5 que da la fuente enlazada para juegos sin niveles.", fuente: { titulo: "GameBiz Consulting en PocketGamer.biz (2025)", url: "https://www.pocketgamer.biz/the-key-to-success-how-top-100-downloaded-games-implement-interstitial-ads-and-related-in-app-purchases" } },
+      { k: "adsForzados", texto: "En el juego, cualquier compra quita los anuncios. En la demo se quitan los que salen solos.", fuente: { titulo: "GameBiz Consulting en PocketGamer.biz (2025)", url: "https://www.pocketgamer.biz/the-key-to-success-how-top-100-downloaded-games-implement-interstitial-ads-and-related-in-app-purchases" } },
+      { k: "adsEcpm", supuesto: true, texto: "No es la cifra de este juego. Es la media de los juegos casuales fuera de China (3,02 $ en Android y 9,72 $ en iOS), según el reparto de jugadores de Subway Surfers que publica <a href='https://www.businessofapps.com/?p=86369' target='_blank' rel='noopener'>Business of Apps</a>: 75 % en Android y 22 % en iOS.", fuente: { titulo: "TopOn (primer semestre de 2025)", url: "https://mores.toponad.com/reports/TopOn%20Global%20Mobile%20Games%20Monetization%20Report%20_%202025%20H1.pdf" } },
       { k: "pase", texto: "La ficha de la App Store consultada no muestra ningún pase de pago.", fuente: { titulo: "App Store", url: "https://apps.apple.com/in/app/id512939461" } },
     ],
-    encaje: { nivel: "no", texto: "En la simulación un 60 % del dinero viene de la tienda. Según Levvvel, el juego se financia sobre todo con anuncios.", fuente: { titulo: "Levvvel", url: "https://levvvel.com/statistics/subway-surfers/" } },
-    falta: "Los anuncios que salen sin elegirlos, las cajas sorpresa y cuánto compra su público, que no se conoce.",
+    encaje: { nivel: "parte", texto: "Según Levvvel, el juego se financia sobre todo con anuncios. En la simulación los anuncios y la tienda quedan casi empatados: los anuncios dan un 49 % del dinero, y entre un 45 y un 54 % según se suponga un anuncio cada 5 o cada 2 minutos.", fuente: { titulo: "Levvvel", url: "https://levvvel.com/statistics/subway-surfers/" } },
+    falta: "Las cajas sorpresa y cuánto compra su público, que no se conoce. Tampoco se sabe cuánta gente deja el juego por los anuncios: aquí es un supuesto.",
   },
 ];
 

@@ -73,8 +73,13 @@ describe("contraste con la realidad", () => {
   it("toda comparación con la realidad cita su fuente", () => {
     for (const j of JUEGOS) expect(!!j.encaje.fuente, j.id).toBe(j.encaje.nivel !== "sin-datos");
   });
-  it("fallo conocido: Subway Surfers vive más de la tienda que de los anuncios", () => {
-    expect(fuente("subway-surfers", "tienda") / arpu("subway-surfers")).toBeCloseTo(0.6, 1);
+  it("Subway Surfers: los anuncios dan casi la mitad, y entre un 45 y un 54 % según su frecuencia", () => {
+    const parte = (adsForzados: number) => {
+      const j = juego("subway-surfers");
+      const r = simular({ ...j, palancas: { ...j.palancas, adsForzados } });
+      return Math.round((100 * r.ingresosFuente.anuncios.p50) / (r.ingresosFuente.anuncios.p50 + r.ingresosFuente.tienda.p50));
+    };
+    expect([23 / 5, 6.5, 23 / 2].map(parte)).toEqual([45, 49, 54]);
   });
 });
 

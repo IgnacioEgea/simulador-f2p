@@ -13,7 +13,7 @@ export const GLOSARIO: Record<string, [titulo: string, definicion: string, categ
   pity: ["Pity", "Premio garantizado: si no te ha tocado tras cierto número de tiradas, te toca seguro. Pone un límite a lo que puedes gastar.", "Monetización"],
   banner: ["Banner", "Un evento de gacha con un premio destacado durante un tiempo limitado.", "Monetización"],
   pase: ["Pase de batalla", "Compra de temporada: pagas una vez y desbloqueas recompensas a medida que juegas durante esa temporada.", "Monetización"],
-  ads: ["Anuncio con recompensa", "Vídeo publicitario que el jugador elige ver a cambio de un premio dentro del juego.", "Monetización"],
+  ads: ["Anuncios", "Hay dos tipos: los que el jugador elige ver a cambio de un premio y los que salen solos, por ejemplo entre partida y partida.", "Monetización"],
   agresividad: ["Agresividad de la monetización", "Indicador de 0 a 100 que sube cuando el diseño presiona para pagar o ver anuncios: premios caros, muchos anuncios, eventos muy seguidos. Es provisional: se calibrará con reseñas reales de jugadores.", "Monetización"],
   ecpm: ["eCPM", "Lo que pagan los anunciantes por cada 1.000 anuncios vistos.", "Monetización"],
   rango: ["Rango probable (P10–P90)", "Como cada simulación tiene algo de azar, se repite 50 veces. En 8 de cada 10 repeticiones el resultado cae dentro de este rango.", "Cómo leer los datos"],

@@ -17,10 +17,12 @@ from modelo import (calibrar, retencion_esperada, riesgo_base, seg_modificado, s
 # Nombres de parámetros Python -> TypeScript
 PALANCAS_TS = dict(precio="precio", gacha_p="gachaP", gacha_pity="gachaPity", gacha_coste="gachaCoste",
                    gacha_cada="gachaCada", pase_precio="pasePrecio", pase_dias="paseDias",
-                   pase_valor="paseValor", ads_tope="adsTope", ads_ecpm="adsEcpm")
+                   pase_valor="paseValor", ads_tope="adsTope", ads_ecpm="adsEcpm",
+                   ads_forzados="adsForzados")
 EFECTOS_TS = dict(gacha_exito="gachaExito", gacha_fracaso="gachaFracaso", gacha_dias="gachaDias",
                   gacha_umbral_persigue="gachaUmbralPersigue", presupuesto_dias="presupuestoDias",
-                  pase_activo="paseActivo", ads_presion="adsPresion")
+                  pase_activo="paseActivo", ads_presion="adsPresion",
+                  ads_forzado_valor="adsForzadoValor")
 SEG_TS = dict(cuota="cuota", m_abandono="mAbandono", p_compra="pCompra", ticket="ticket",
               elasticidad="elasticidad", presup_gacha="presupGacha", p_pase="pPase", ads_tolera="adsTolera")
 
@@ -29,6 +31,7 @@ ESCENARIOS = [
     dict(nombre="precio tienda alto", palancas=dict(precio=1.5)),
     dict(nombre="gacha agresivo", palancas=dict(gacha_cada=11, gacha_pity=45, gacha_p=0.003, gacha_coste=3.0)),
     dict(nombre="muchos anuncios", palancas=dict(ads_tope=5, ads_ecpm=13.0)),
+    dict(nombre="anuncios forzados", palancas=dict(ads_tope=6, ads_ecpm=4.5, ads_forzados=6.5)),
     dict(nombre="pase corto y barato", palancas=dict(pase_dias=15, pase_precio=5.0, pase_valor=1.5)),
     dict(nombre="más pagadores", seg=("cuota", 1.5)),
     dict(nombre="pagadores sin ventaja de retención", seg=("m_abandono", 0.0)),

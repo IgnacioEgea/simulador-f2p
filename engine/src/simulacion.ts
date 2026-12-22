@@ -66,7 +66,7 @@ export function simular(config: ConfigSimulacion): ResultadoSimulacion {
   const presupuestoMes = new Float64Array(n);
   const restante = new Float64Array(n);
   const vistas = new Float64Array(n);
-  const mAds = new Float64Array(n);
+  const adsDeMas = new Float64Array(n);
   const pTienda = new Float64Array(n);
   const ticketMedio = new Float64Array(n);
   const pPase = new Float64Array(n);
@@ -80,7 +80,7 @@ export function simular(config: ConfigSimulacion): ResultadoSimulacion {
     presupuestoMes[i] =
       media > 0 ? media * Math.exp(SIGMA_LOGNORMAL * normal(semilla, FLUJO.presupA, FLUJO.presupB, i, 0) - s2) : 0;
     vistas[i] = Math.min(pl.adsTope, SEG.adsTolera[s]);
-    mAds[i] = 1 + ef.adsPresion * Math.max(0, pl.adsTope - SEG.adsTolera[s]);
+    adsDeMas[i] = Math.max(0, pl.adsTope - SEG.adsTolera[s]);
     pTienda[i] = SEG.pCompra[s] * Math.pow(pl.precio, -SEG.elasticidad[s]);
     ticketMedio[i] = SEG.ticket[s] * pl.precio;
     pPase[i] = clip01(SEG.pPase[s] * Math.pow(pl.pasePrecio / 10, -1) * Math.pow(pl.paseValor, 0.5));
@@ -108,7 +108,9 @@ export function simular(config: ConfigSimulacion): ResultadoSimulacion {
     let k = 0;
     for (let j = 0; j < nActivos; j++) {
       const i = activos[j];
-      let M = t >= 2 ? mAds[i] : 1; // la presión de anuncios cuenta desde el día 2
+      // la presión de anuncios cuenta desde el día 2; los forzados cuentan como no tolerados y
+      // desaparecen con la primera compra
+      let M = t >= 2 ? 1 + ef.adsPresion * (adsDeMas[i] + (haPagado[i] ? 0 : pl.adsForzados)) : 1;
       if (gachaHasta[i] >= t) M *= gachaMult[i];
       if (paseTemporada[i] === temporada) M *= ef.paseActivo;
       const q = clip01(qBase[t - 1] * m[i] * M);
@@ -125,7 +127,7 @@ export function simular(config: ConfigSimulacion): ResultadoSimulacion {
       const i = activos[j];
       const s = seg[i];
       // 3a. anuncios
-      const rAds = (vistas[i] * pl.adsEcpm) / 1000;
+      const rAds = ((vistas[i] + (haPagado[i] ? 0 : pl.adsForzados) * ef.adsForzadoValor) * pl.adsEcpm) / 1000;
       ingresos.anuncios += rAds;
       ingresosSeg[3][s] += rAds;
       // 3b. tienda

@@ -90,7 +90,7 @@ export function agresividad(pl: Palancas): { total: number; factores: Factor[] }
   const factores: Factor[] = [
     { nombre: "Se puede gastar mucho en un solo banner", peso: 35, valor: clamp((pl.gachaCoste * pl.gachaPity - 60) / 340) },
     { nombre: "El premio del gacha toca muy poco", peso: 15, valor: clamp((0.01 - pl.gachaP) / 0.009) },
-    { nombre: "Se ofrecen demasiados anuncios", peso: 20, valor: clamp((pl.adsTope - 3) / 5) },
+    { nombre: "Hay demasiados anuncios", peso: 20, valor: clamp((Math.max(0, pl.adsTope - 3) + pl.adsForzados) / 5) },
     { nombre: "Eventos de gacha muy seguidos", peso: 15, valor: clamp((28 - pl.gachaCada) / 21) },
     { nombre: "Temporadas de pase muy cortas", peso: 15, valor: clamp((30 - pl.paseDias) / 16) },
   ];
@@ -119,7 +119,7 @@ export function decodificar(params: URLSearchParams, prefijo: string, base: Pala
     const crudo = params.get(`${prefijo}.${k}`);
     if (crudo === null) continue;
     const v = Number(crudo);
-    if (Number.isFinite(v) && v > 0 || (k === "adsTope" && v === 0)) pl[k] = v;
+    if (Number.isFinite(v) && v > 0 || ((k === "adsTope" || k === "adsForzados") && v === 0)) pl[k] = v;
   }
   return pl;
 }

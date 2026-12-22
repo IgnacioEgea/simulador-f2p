@@ -37,7 +37,11 @@ npm run build     # compila a web/dist
 
 `web/src/juegos.ts` simula juegos que cobran como 10 títulos conocidos (Genshin Impact, Fate/Grand Order, Pokémon TCG Pocket, League of Legends, Fortnite, Brawl Stars, Clash Royale, Candy Crush Saga, Royal Match y Subway Surfers). Se abren con `?juego=genshin`.
 
-**Los resultados son simulados: no son datos ni ingresos de esos juegos.** Cada demo ajusta cuántos jugadores pagan según el género, con la proporción entre géneros de AppsFlyer (`web/src/publico.ts`). Lo que gasta cada comprador y la retención no cambian, porque no hay fuente por género. Asignar un género a cada juego es una decisión propia y puede cambiar el resultado. Cada valor lleva enlace a su fuente o la marca de supuesto, y cada demo dice si el resultado coincide con alguna cifra pública, si no coincide o si no hay con qué compararlo. El indicador de agresividad no se aplica a estas demos, porque es una fórmula propia sin calibrar.
+**Los resultados son simulados: no son datos ni ingresos de esos juegos.** Cada demo ajusta cuántos jugadores pagan según el género, con la proporción entre géneros de AppsFlyer (`web/src/publico.ts`). Lo que gasta cada comprador y la retención no cambian, porque no hay fuente por género. Asignar un género a cada juego es una decisión propia y puede cambiar el resultado. Cada valor lleva enlace a su fuente o la marca de supuesto, y cada demo dice si el resultado coincide con alguna cifra pública, si no coincide o si no hay con qué compararlo.
+
+Los anuncios que salen solos (`adsForzados`) valen 0 en el juego de ejemplo. Se añadieron porque sin ellos la demo de Subway Surfers daba demasiado peso a la tienda. Los ve solo quien aún no ha comprado nada, y su efecto sobre el abandono es un supuesto.
+
+El indicador de agresividad no se aplica a estas demos, porque es una fórmula propia sin calibrar.
 
 Los nombres de los juegos son marcas de sus dueños, que no tienen relación con este proyecto.
 
