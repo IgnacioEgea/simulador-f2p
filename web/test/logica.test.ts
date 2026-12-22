@@ -66,7 +66,7 @@ describe("enlace compartible", () => {
   });
   it("ajusta valores fuera de rango al control", () => {
     const pity = TODAS.find((x) => x.k === "gachaPity")!;
-    expect(ajustar(pity, 999)).toBe(200);
+    expect(ajustar(pity, 999)).toBe(350);
     expect(ajustar(pity, 92)).toBe(90);
   });
 });

@@ -33,6 +33,12 @@ npm run build     # compila a web/dist
 - Toda la comparación A vs B va en la URL (`?a.gachaPity=70&b.adsTope=4`), así que copiar el enlace basta para compartirla. Solo se guardan los valores distintos de los de por defecto.
 - Glosario: los términos subrayados abren su definición; la lista completa está al final de la página (`web/src/glosario.ts`).
 
+### Demos de juegos conocidos
+
+`web/src/juegos.ts` traduce a las palancas cómo cobran 10 juegos (Genshin Impact, Fate/Grand Order, Pokémon TCG Pocket, League of Legends, Fortnite, Brawl Stars, Clash Royale, Candy Crush Saga, Royal Match y Subway Surfers). Cada valor lleva su fuente o la marca de supuesto. Los jugadores virtuales son los mismos en todas, así que las cifras no estiman lo que gana cada juego: sirven para comprobar si el modelo reacciona al diseño como cabe esperar. Se abren con `?juego=genshin`.
+
+`web/test/juegos.test.ts` comprueba los aciertos y también los fallos conocidos: el modelo no distingue Royal Match de Brawl Stars, infravalora Candy Crush y da a Subway Surfers más ingresos de tienda que de anuncios, porque no cambia el público de un juego a otro.
+
 ### Publicar en Vercel
 
 En Vercel, al importar el repositorio, pon **Root Directory = `web`** y deja activada la opción de incluir archivos de fuera de ese directorio (viene activada por defecto): la web importa el motor desde `../engine`. `web/vercel.json` fija el resto (Vite, `npm ci`, `npm run build`, salida `dist`). No hace falta ninguna variable de entorno.

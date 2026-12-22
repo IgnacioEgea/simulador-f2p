@@ -2,7 +2,8 @@
  * Experimentos guiados: preguntas "¿Y si…?" que cambian una sola palanca, el veredicto en lenguaje
  * llano y el "¿por qué?" de cada resultado. Sin DOM; con pruebas en test/experimentos.test.ts.
  */
-import { PALANCAS_DEFECTO, SEGMENTOS_DEFECTO, type Palancas } from "@motor";
+import { PALANCAS_DEFECTO, SEGMENTOS_DEFECTO, type Fuente, type Palancas } from "@motor";
+import { eur } from "./formato";
 import type { Comparacion } from "./logica";
 import type { ResumenVersion } from "./simulador.worker";
 
@@ -22,14 +23,29 @@ export interface Experimento {
   control: string;
 }
 
-export const EXPERIMENTOS: Experimento[] = [
-  { id: "anuncios", icono: "📺", pregunta: "¿Y si pongo el doble de anuncios?", detalle: "De 3 a 6 vídeos al día", k: "adsTope", valor: 6, grafico: "retencion", control: "Anuncios que se ofrecen al día" },
-  { id: "eventos", icono: "🎰", pregunta: "¿Y si saco eventos de premios más a menudo?", detalle: "Uno cada 10 días en vez de cada 21", k: "gachaCada", valor: 10, grafico: "fuentes", control: "Días entre eventos de premios" },
-  { id: "precios", icono: "🛒", pregunta: "¿Y si subo los precios de la tienda?", detalle: "Todo un 50 % más caro", k: "precio", valor: 1.5, grafico: "fuentes", control: "Nivel de precios de la tienda" },
-  { id: "pase", icono: "🎟️", pregunta: "¿Y si la temporada del pase dura la mitad?", detalle: "15 días en vez de 30", k: "paseDias", valor: 15, grafico: "fuentes", control: "Días que dura cada temporada del pase" },
-];
+const dias = (n: number) => `${n} días`;
 
-export const experimento = (id: string | null) => EXPERIMENTOS.find((e) => e.id === id) ?? null;
+/** Experimentos con sentido para un juego: parten de sus valores y se saltan lo que no tiene. */
+export function experimentosDe(base: Palancas = PALANCAS_DEFECTO, sin: readonly Fuente[] = []): Experimento[] {
+  const ads = base.adsTope, cada = Math.max(7, Math.floor(base.gachaCada / 2)), pase = Math.max(14, Math.floor(base.paseDias / 2));
+  const anuncios =
+    ads === 0
+      ? { pregunta: "¿Y si añado anuncios?", detalle: "De ninguno a 3 vídeos al día", valor: 3 }
+      : ads > 4
+        ? { pregunta: "¿Y si quito la mitad de los anuncios?", detalle: `De ${ads} a ${Math.floor(ads / 2)} vídeos al día`, valor: Math.floor(ads / 2) }
+        : { pregunta: "¿Y si pongo el doble de anuncios?", detalle: `De ${ads} a ${ads * 2} vídeos al día`, valor: ads * 2 };
+  const todos: (Experimento & { de: Fuente })[] = [
+    { id: "anuncios", de: "anuncios", icono: "📺", ...anuncios, k: "adsTope", grafico: "retencion", control: "Anuncios que se ofrecen al día" },
+    { id: "eventos", de: "gacha", icono: "🎰", pregunta: "¿Y si saco eventos de premios más a menudo?", detalle: `Uno cada ${dias(cada)} en vez de cada ${base.gachaCada}`, k: "gachaCada", valor: cada, grafico: "fuentes", control: "Días entre eventos de premios" },
+    { id: "precios", de: "tienda", icono: "🛒", pregunta: "¿Y si subo los precios de la tienda?", detalle: "Todo un 50 % más caro", k: "precio", valor: 1.5, grafico: "fuentes", control: "Nivel de precios de la tienda" },
+    { id: "pase", de: "pase", icono: "🎟️", pregunta: "¿Y si la temporada del pase dura la mitad?", detalle: `${dias(pase)} en vez de ${base.paseDias}`, k: "paseDias", valor: pase, grafico: "fuentes", control: "Días que dura cada temporada del pase" },
+  ];
+  // Añadir anuncios a un juego que no los tiene sí es un experimento válido
+  return todos.filter((e) => e.de === "anuncios" || !sin.includes(e.de));
+}
+
+/** Experimentos del juego de ejemplo. */
+export const EXPERIMENTOS: Experimento[] = experimentosDe();
 
 /** Palancas del experimento: el original con un solo cambio. */
 export const palancasDe = (e: Experimento, base: Palancas = PALANCAS_DEFECTO): Palancas => ({ ...base, [e.k]: e.valor });
@@ -102,6 +118,8 @@ export function porQue(k: keyof Palancas, c: Contexto): string {
   const tolera = SEGMENTOS_DEFECTO.adsTolera[0];
   switch (k) {
     case "adsTope": {
+      if (a === 0)
+        return `El juego no tenía anuncios. Con ${b} al día empieza a ganar algo con quien nunca paga, que es casi todo el mundo: <b>${eur(c.B.ingresosFuente.anuncios.p50, 3)}</b> más por jugador. A cambio, molestan a quienes más gastan, que no quieren ver ninguno.${agresividadTexto(c)}`;
       if (b > a && a >= tolera)
         return `Los jugadores que no pagan aceptan como mucho <b>${tolera} anuncios al día</b>; los que ofreces de más no se ven, solo molestan. Por eso se va gente antes y, con menos jugadores, también se ven menos anuncios en total: el dinero de los anuncios ${verbo(cambioFuente(c, "anuncios"))}.${agresividadTexto(c)}`;
       if (b > a)

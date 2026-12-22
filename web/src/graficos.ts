@@ -34,15 +34,15 @@ export function retencion(el: HTMLElement, leyenda: HTMLElement, A: ResumenVersi
 const COLOR_FUENTE: Record<Fuente, string> = { tienda: "var(--src-tienda)", gacha: "var(--src-gacha)", pase: "var(--src-pase)", anuncios: "var(--src-ads)" };
 const NOMBRE_FUENTE: Record<Fuente, string> = { tienda: "Tienda", gacha: "Gacha", pase: "Pase de batalla", anuncios: "Anuncios" };
 
-export function fuentes(el: HTMLElement, A: ResumenVersion, B: ResumenVersion | null) {
-  const filas: [string, string, ResumenVersion][] = [["a", B ? "Original" : "Tu juego", A]];
+export function fuentes(el: HTMLElement, A: ResumenVersion, B: ResumenVersion | null, nombreA = "Tu juego") {
+  const filas: [string, string, ResumenVersion][] = [["a", B ? "Original" : nombreA, A]];
   if (B) filas.push(["b", "Tu cambio", B]);
   const escala = Math.ceil(Math.max(...filas.map(([, , r]) => r.arpu.p50)) * 4) / 4 || 1;
   el.innerHTML = filas.map(([n, nombre, r]) => {
     const suma = FUENTES.reduce((s, f) => s + r.ingresosFuente[f].p50, 0) || 1;
     const total = r.arpu.p50;
     return `<div class="barra"><span class="lab"><i class="dot ${n}"></i>${nombre}</span>
-      <div class="track">${FUENTES.map((f) => {
+      <div class="track">${FUENTES.filter((f) => r.ingresosFuente[f].p50 > 0).map((f) => {
         const v = (r.ingresosFuente[f].p50 / suma) * total, w = (v / escala) * 100;
         return `<div style="width:${w}%;background:${COLOR_FUENTE[f]}" title="${NOMBRE_FUENTE[f]}: ${eur(v, 3)} por jugador (${Math.round((v / total) * 100)} %)">${w > 9 ? Math.round((v / total) * 100) + " %" : ""}</div>`;
       }).join("")}</div>

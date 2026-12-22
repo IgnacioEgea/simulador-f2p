@@ -58,6 +58,56 @@
       <div class="experimentos" id="experimentos"></div>
       <p class="libre">¿Ya sabes de qué va? <button type="button" class="linkbtn" id="ir-libre">Prefiero tocarlo todo yo</button></p>
     </section>
+
+    <section class="card" aria-labelledby="h-juegos">
+      <div>
+        <p class="paso">O parte de un juego conocido</p>
+        <h2 id="h-juegos">10 juegos reales para probar</h2>
+        <p class="explica">Cada demo copia cómo cobra el juego (precios, probabilidades, duración del pase) y lo prueba con los mismos 10.000 jugadores virtuales. Dentro verás si el resultado se parece a la realidad.</p>
+      </div>
+      <div class="juegos" id="juegos"></div>
+    </section>
+  </div>
+</section>
+
+<!-- ============ DEMO DE UN JUEGO ============ -->
+<section id="v-juego" class="vista" aria-labelledby="j-nombre" hidden>
+  <div class="wrap estrecho">
+    <section class="card">
+      <div class="j-cab"><span class="ic" id="j-icono" aria-hidden="true"></span><div><p class="etq">Demo</p><h1 id="j-nombre" class="pregunta"></h1><p class="explica" id="j-resumen"></p></div></div>
+      <div class="stats">
+        <div class="st"><b id="j-dinero">…</b><span>ganaría por cada persona que lo instala, en 3 meses</span></div>
+        <div class="st"><b id="j-siguen">…</b><span>de cada 100 siguen jugando al cabo de un mes</span></div>
+        <div class="st"><b id="j-pagan">…</b><span>de cada 100 pagan algo alguna vez</span></div>
+      </div>
+      <div>
+        <p class="graf-tit">De dónde sale el dinero</p>
+        <div class="leyenda" id="j-ley"></div>
+        <div class="barras" id="j-fuentes"></div>
+      </div>
+      <div class="ag-linea" id="j-ag"></div>
+      <p class="provisional">No es lo que gana el juego de verdad: es lo que pasaría si estos jugadores virtuales, iguales en todas las demos, jugaran a un juego que cobra así.</p>
+    </section>
+
+    <section class="card" aria-labelledby="j-encaje-t">
+      <p class="etq">¿Se parece a la realidad?</p>
+      <div class="verd"><div class="sem" id="j-sem" aria-hidden="true"></div><div><h2 id="j-encaje-t"></h2><p id="j-encaje"></p></div></div>
+      <p class="lectura"><b>Lo que el simulador no tiene en cuenta:</b> <span id="j-falta"></span></p>
+    </section>
+
+    <section class="card elegir" aria-labelledby="h-j-exp">
+      <div><p class="etq">Ahora cambia algo</p><h2 id="h-j-exp">¿Qué pasaría si…?</h2></div>
+      <div class="experimentos" id="j-experimentos"></div>
+      <p class="libre"><button type="button" class="linkbtn" id="j-libre">Prefiero tocarlo todo yo</button></p>
+    </section>
+
+    <details class="card plegable" id="j-datos">
+      <summary><h2>De dónde sale cada valor</h2><span class="nota" id="j-datos-nota"></span></summary>
+      <ul class="datos" id="j-lista"></ul>
+      <p class="provisional">Los precios en dólares se pasan a euros uno a uno. Los precios de la tienda y el comportamiento de los jugadores son supuestos generales del simulador. Los nombres de los juegos son marcas de sus dueños, que no tienen relación con esta web.</p>
+    </details>
+
+    <div class="botones"><button type="button" class="btn s" id="j-volver">← Ver otros juegos</button></div>
   </div>
 </section>
 
@@ -114,6 +164,7 @@
     <div class="card det-cab">
       <div>
         <h1 id="h-detalles">Todos los detalles</h1>
+        <p id="det-juego" hidden></p>
         <p>Comparando el <b class="chip ca">Original</b> con <b class="chip cb">Tu cambio</b>. Mueve cualquier control: lo que cambies se marca en naranja.</p>
       </div>
       <div class="det-botones">
