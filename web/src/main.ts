@@ -40,7 +40,9 @@ const estado = {
 
 /** Formas de ganar dinero que el juego actual no tiene. */
 const sin = (): Fuente[] => estado.juego?.sin ?? [];
-const ag = (pl: Palancas) => agresividad(pl, sin());
+/** El indicador de agresividad es una fórmula propia sin calibrar: no se aplica a juegos con nombre real. */
+const ag = (pl: Palancas) => (estado.juego ? { total: 0, factores: [] } : agresividad(pl));
+const avisoDemo = (j: Juego) => `Simulación de un juego que cobra como ${j.nombre}. No son datos ni ingresos de ${j.nombre}.`;
 const buscarExp = (id: string | null) => experimentosDe(palancasJuego(estado.juego), sin()).find((e) => e.id === id) ?? null;
 
 /** Cambia de juego y vuelve a sus valores de partida. */
@@ -269,7 +271,8 @@ function prepararJuego() {
   const j = estado.juego;
   if (!j) return;
   $("j-icono").textContent = j.icono;
-  $("j-nombre").textContent = j.nombre;
+  $("j-nombre").textContent = `Un juego que cobra como ${j.nombre}`;
+  $("j-real").textContent = j.nombre;
   $("j-resumen").textContent = j.resumen + ".";
   const n = ENCAJE[j.encaje.nivel];
   $("j-sem").className = "sem " + n.clase;
@@ -279,13 +282,13 @@ function prepararJuego() {
   $("j-falta").textContent = j.falta;
   $("j-experimentos").innerHTML = htmlExperimentos(experimentosDe(palancasJuego(j), j.sin));
   $("j-ley").innerHTML = leyendaFuentes(j.sin);
-  const supuestos = j.datos.filter((d) => d.texto.includes("supuesto") || !d.fuente).length;
+  const supuestos = j.datos.filter((d) => d.supuesto).length;
   $("j-datos-nota").textContent = `${j.datos.length - supuestos} con fuente, ${supuestos} ${supuestos === 1 ? "supuesto" : "supuestos"}`;
   $("j-lista").innerHTML = j.datos.map((d) => {
     const p = TODAS.find((x) => x.k === d.k);
     const nombre = p ? p.nombre.replace("…", "") : NOMBRE_SIN[d.k as Fuente];
     const valor = p ? p.fmt(palancasJuego(j)[p.k]) : "no se incluye";
-    return `<li><span class="d-nom">${nombre}</span><b class="num">${valor}</b><span class="d-txt">${d.texto}${enlace(d.fuente)}</span></li>`;
+    return `<li><span class="d-nom">${nombre}${d.supuesto ? ' <span class="d-sup">supuesto</span>' : ""}</span><b class="num">${valor}</b><span class="d-txt">${d.texto}${enlace(d.fuente)}</span></li>`;
   }).join("");
 }
 
@@ -299,9 +302,6 @@ function pintarJuego(A: ResumenVersion | null) {
     return;
   }
   graficos.fuentes($("j-fuentes"), A, null, "Demo");
-  const t = ag(estado.A).total, nv = nivelAgresividad(t);
-  $("j-ag").innerHTML = `<span class="ag-t">¿Presiona a los jugadores para pagar? ${termino("agresividad", "(?)")}</span>
-    <span class="ag-v"><span class="pill ${nv.clase}">${nv.texto} · ${t}</span></span>`;
 }
 
 // ---------- 2. Resultado ----------
@@ -317,6 +317,9 @@ function prepararPrueba() {
   Object.assign(input, { min: String(def.min), max: String(def.max), step: String(def.step) });
   input.value = String(estado.B[exp.k]);
   $("h-resultado").textContent = exp.pregunta;
+  $("r-aviso").hidden = !estado.juego;
+  $("r-aviso").textContent = estado.juego ? avisoDemo(estado.juego) : "";
+  $("ver-ag").hidden = !!estado.juego;
   $("r-control").textContent = exp.control;
   $("r-min").textContent = def.fmt(def.min);
   $("r-max").textContent = def.fmt(def.max);
@@ -438,7 +441,9 @@ function pintarPalancas() {
   const pl = estado[ed];
   $("gacha-der").innerHTML = `Conseguir el premio cuesta <b class="num">${eur(costeEsperadoGacha(pl), 0)}</b> de media y, como mucho, <b class="num">${eur(pl.gachaCoste * pl.gachaPity, 0)}</b>.`;
   $("det-juego").hidden = !estado.juego;
-  if (estado.juego) $("det-juego").textContent = `Demo: ${estado.juego.nombre}.`;
+  if (estado.juego) $("det-juego").textContent = avisoDemo(estado.juego);
+  document.querySelector<HTMLElement>('[data-tab="etica"]')!.hidden = !!estado.juego;
+  if (estado.juego && !document.querySelector<HTMLElement>('[data-panel="etica"]')!.hidden) document.querySelector<HTMLElement>('[data-tab="jugadores"]')!.click();
   $("det-volver").hidden = !soloCambiaElExperimento();
 }
 

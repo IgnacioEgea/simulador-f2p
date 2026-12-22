@@ -81,7 +81,7 @@ export function veredicto(dinero: Comparacion, ret: Comparacion, agA: number, ag
       : { tono: "rojo", titulo: "Mala idea: ganas menos", sub: "Y no se queda más gente a cambio." };
   if (presiona)
     return sube(dinero)
-      ? { tono: "ambar", titulo: "Ganas más, pero el juego presiona más para pagar", sub: "No se va nadie en la simulación, pero sube la agresividad: es el tipo de diseño que se critica en las reseñas." }
+      ? { tono: "ambar", titulo: "Ganas más, pero el juego presiona más para pagar", sub: "No se va nadie en la simulación, pero sube la agresividad." }
       : { tono: "ambar", titulo: "No ganas más y el juego presiona más", sub: "Más presión para pagar sin beneficio claro." };
   if (sube(dinero) && sube(ret)) return { tono: "verde", titulo: "Buena idea: ganas más y se quedan más jugadores", sub: "Mejora en todo lo importante." };
   if (sube(dinero)) return { tono: "verde", titulo: "Buena idea: ganas más sin perder jugadores", sub: "Y sin presionar mucho más a los jugadores." };
@@ -121,7 +121,7 @@ export function porQue(k: keyof Palancas, c: Contexto): string {
       if (a === 0)
         return `El juego no tenía anuncios. Con ${b} al día empieza a ganar algo con quien nunca paga, que es casi todo el mundo: <b>${eur(c.B.ingresosFuente.anuncios.p50, 3)}</b> más por jugador. A cambio, molestan a quienes más gastan, que no quieren ver ninguno.${agresividadTexto(c)}`;
       if (b > a && a >= tolera)
-        return `Los jugadores que no pagan aceptan como mucho <b>${tolera} anuncios al día</b>; los que ofreces de más no se ven, solo molestan. Por eso se va gente antes y, con menos jugadores, también se ven menos anuncios en total: el dinero de los anuncios ${verbo(cambioFuente(c, "anuncios"))}.${agresividadTexto(c)}`;
+        return `El simulador supone que los jugadores que no pagan aceptan como mucho <b>${tolera} anuncios al día</b>; los que ofreces de más no se ven, solo molestan. Por eso se va gente antes y, con menos jugadores, también se ven menos anuncios en total: el dinero de los anuncios ${verbo(cambioFuente(c, "anuncios"))}.${agresividadTexto(c)}`;
       if (b > a)
         return `Hasta <b>${tolera} anuncios al día</b>, los jugadores que no pagan los ven sin enfadarse, así que cada anuncio de más es dinero: el dinero de los anuncios ${verbo(cambioFuente(c, "anuncios"))}. Por encima de ${tolera} empezarían a molestar.${agresividadTexto(c)}`;
       return b < tolera

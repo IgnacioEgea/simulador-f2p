@@ -60,7 +60,7 @@ export const GRUPOS: Grupo[] = [
     id: "ads", icono: "📺", nombre: "Anuncios con recompensa", term: "ads", color: "var(--src-ads)", nota: "Vídeos opcionales a cambio de premios.",
     palancas: [
       { k: "adsTope", nombre: "Anuncios que se ofrecen al día", min: 0, max: 8, step: 1, fmt: (v) => String(v),
-        ayuda: "Quien no paga acepta unos 3 al día. Ofrecer más molesta y hace que algunos abandonen." },
+        ayuda: "El simulador supone que quien no paga acepta unos 3 al día. Ofrecer más molesta y hace que algunos abandonen." },
       { k: "adsEcpm", nombre: "Lo que se cobra por 1.000 anuncios", term: "ecpm", min: 1, max: 25, step: 0.1, fmt: (v) => eur(v, 1),
         ayuda: "Depende del país y del móvil. 6,7 € es lo habitual en Android para juegos de este tipo." },
     ],

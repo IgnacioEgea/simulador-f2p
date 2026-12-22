@@ -85,27 +85,23 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
  * Indicador provisional de 0 a 100. Pesos y umbrales son supuestos propios, pendientes de calibrar
  * con el análisis de reseñas de Steam.
  */
-export function agresividad(pl: Palancas, sin: readonly Fuente[] = []): { total: number; factores: Factor[] } {
-  const todos: (Factor & { de: Fuente })[] = [
-    { nombre: "Se puede gastar mucho en un solo banner", de: "gacha", peso: 35, valor: clamp((pl.gachaCoste * pl.gachaPity - 60) / 340) },
-    { nombre: "El premio del gacha toca muy poco", de: "gacha", peso: 15, valor: clamp((0.01 - pl.gachaP) / 0.009) },
-    { nombre: "Se ofrecen demasiados anuncios", de: "anuncios", peso: 20, valor: clamp((pl.adsTope - 3) / 5) },
-    { nombre: "Eventos de gacha muy seguidos", de: "gacha", peso: 15, valor: clamp((28 - pl.gachaCada) / 21) },
-    { nombre: "Temporadas de pase muy cortas", de: "pase", peso: 15, valor: clamp((30 - pl.paseDias) / 16) },
+export function agresividad(pl: Palancas): { total: number; factores: Factor[] } {
+  const factores: Factor[] = [
+    { nombre: "Se puede gastar mucho en un solo banner", peso: 35, valor: clamp((pl.gachaCoste * pl.gachaPity - 60) / 340) },
+    { nombre: "El premio del gacha toca muy poco", peso: 15, valor: clamp((0.01 - pl.gachaP) / 0.009) },
+    { nombre: "Se ofrecen demasiados anuncios", peso: 20, valor: clamp((pl.adsTope - 3) / 5) },
+    { nombre: "Eventos de gacha muy seguidos", peso: 15, valor: clamp((28 - pl.gachaCada) / 21) },
+    { nombre: "Temporadas de pase muy cortas", peso: 15, valor: clamp((30 - pl.paseDias) / 16) },
   ];
-  // Un gacha que no existe no presiona a nadie
-  const factores: Factor[] = todos.filter((f) => f.de === "anuncios" || !sin.includes(f.de));
   return { total: Math.round(factores.reduce((s, f) => s + f.peso * f.valor, 0)), factores };
 }
 
 export const nivelAgresividad = (v: number) =>
-  v < 15
-    ? { clase: "mod", texto: "Baja", color: "ok" }
-    : v < 35
-      ? { clase: "mod", texto: "Moderada", color: "ok" }
-      : v < 60
-        ? { clase: "alta", texto: "Alta", color: "warn" }
-        : { clase: "muy", texto: "Muy alta", color: "bad" };
+  v < 35
+    ? { clase: "mod", texto: "Moderada", color: "ok" }
+    : v < 60
+      ? { clase: "alta", texto: "Alta", color: "warn" }
+      : { clase: "muy", texto: "Muy alta", color: "bad" };
 
 // ---------- Enlace para compartir ----------
 const CLAVES = Object.keys(PALANCAS_DEFECTO) as (keyof Palancas)[];

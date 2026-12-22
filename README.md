@@ -35,9 +35,13 @@ npm run build     # compila a web/dist
 
 ### Demos de juegos conocidos
 
-`web/src/juegos.ts` traduce a las palancas cómo cobran 10 juegos (Genshin Impact, Fate/Grand Order, Pokémon TCG Pocket, League of Legends, Fortnite, Brawl Stars, Clash Royale, Candy Crush Saga, Royal Match y Subway Surfers). Cada valor lleva su fuente o la marca de supuesto. Los jugadores virtuales son los mismos en todas, así que las cifras no estiman lo que gana cada juego: sirven para comprobar si el modelo reacciona al diseño como cabe esperar. Se abren con `?juego=genshin`.
+`web/src/juegos.ts` simula juegos que cobran como 10 títulos conocidos (Genshin Impact, Fate/Grand Order, Pokémon TCG Pocket, League of Legends, Fortnite, Brawl Stars, Clash Royale, Candy Crush Saga, Royal Match y Subway Surfers). Se abren con `?juego=genshin`.
 
-`web/test/juegos.test.ts` comprueba los aciertos y también los fallos conocidos: el modelo no distingue Royal Match de Brawl Stars, infravalora Candy Crush y da a Subway Surfers más ingresos de tienda que de anuncios, porque no cambia el público de un juego a otro.
+**Los resultados son simulados: no son datos ni ingresos de esos juegos.** Los jugadores virtuales son los mismos en todas las demos. Cada valor lleva enlace a su fuente o la marca de supuesto, y cada demo dice si el resultado coincide con alguna cifra pública, si no coincide o si no hay con qué compararlo. El indicador de agresividad no se aplica a estas demos, porque es una fórmula propia sin calibrar.
+
+Los nombres de los juegos son marcas de sus dueños, que no tienen relación con este proyecto.
+
+`web/test/juegos.test.ts` comprueba que esos textos sigan siendo verdad si cambia el modelo.
 
 ### Publicar en Vercel
 
