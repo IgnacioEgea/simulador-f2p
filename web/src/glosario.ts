@@ -1,7 +1,7 @@
 /** Términos que se explican al tocarlos y en el glosario al final de la página. */
 export const GLOSARIO: Record<string, [titulo: string, definicion: string, categoria: string]> = {
   f2p: ["Free-to-play (F2P)", "Juego que se descarga gratis. Gana dinero con compras dentro del juego y con anuncios.", "Conceptos"],
-  version: ["Versión A y B", "Dos configuraciones del mismo juego. A es la de partida; en B cambias lo que quieres probar. Así se hace un test A/B.", "Conceptos"],
+  version: ["Original y tu cambio (test A/B)", "Dos configuraciones del mismo juego: la original y otra con lo que quieres probar. Comparar las dos es lo que en la industria se llama un test A/B.", "Conceptos"],
   palanca: ["Palanca", "Una decisión de diseño que puedes ajustar, como un precio o el número de anuncios.", "Conceptos"],
   segmentos: ["Tipos de jugador", "No pagadores (96,5 %): nunca pagan. Minnows (2,5 %): gastan poco. Dolphins (0,8 %): gasto medio. Whales (0,2 %): gastan mucho.", "Conceptos"],
   arpu: ["ARPU", "Ingresos medios por jugador. Se divide todo lo que gana el juego entre todas las personas que lo instalaron, paguen o no.", "Métricas"],
@@ -14,6 +14,7 @@ export const GLOSARIO: Record<string, [titulo: string, definicion: string, categ
   banner: ["Banner", "Un evento de gacha con un premio destacado durante un tiempo limitado.", "Monetización"],
   pase: ["Pase de batalla", "Compra de temporada: pagas una vez y desbloqueas recompensas a medida que juegas durante esa temporada.", "Monetización"],
   ads: ["Anuncio con recompensa", "Vídeo publicitario que el jugador elige ver a cambio de un premio dentro del juego.", "Monetización"],
+  agresividad: ["Agresividad de la monetización", "Indicador de 0 a 100 que sube cuando el diseño presiona para pagar o ver anuncios: premios caros, muchos anuncios, eventos muy seguidos. Es provisional: se calibrará con reseñas reales de jugadores.", "Monetización"],
   ecpm: ["eCPM", "Lo que pagan los anunciantes por cada 1.000 anuncios vistos.", "Monetización"],
   rango: ["Rango probable (P10–P90)", "Como cada simulación tiene algo de azar, se repite 50 veces. En 8 de cada 10 repeticiones el resultado cae dentro de este rango.", "Cómo leer los datos"],
   montecarlo: ["Monte Carlo", "Repetir una simulación muchas veces con distinta suerte para ver qué resultados son probables.", "Cómo leer los datos"],

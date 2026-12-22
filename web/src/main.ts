@@ -1,55 +1,93 @@
 import "./estilos.css";
 import { PALANCAS_DEFECTO, type Palancas, type Rango } from "@motor";
+import {
+  etiquetaValor, experimento, EXPERIMENTOS, palancasDe, porQue, veredicto, type Experimento, type Tono, type Veredicto,
+} from "./experimentos";
 import { eur, pct } from "./formato";
 import { GLOSARIO, iniciarGlosario, termino } from "./glosario";
 import * as graficos from "./graficos";
-import { agresividad, codificar, comparar, costeEsperadoGacha, decodificar, nivelAgresividad, resumirComparacion } from "./logica";
+import {
+  agresividad, codificar, comparar, costeEsperadoGacha, decodificar, nivelAgresividad, resumirComparacion, type Comparacion,
+} from "./logica";
 import { ajustar, htmlPalancas, TODAS } from "./palancas";
-import type { Peticion, Respuesta, ResumenVersion } from "./simulador.worker";
+import type { Metrica, Peticion, Respuesta, ResumenVersion } from "./simulador.worker";
 import SimuladorWorker from "./simulador.worker?worker";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 type Version = "A" | "B";
+type Vista = "inicio" | "resultado" | "detalles";
 
-// ---------- Estado (se puede abrir desde un enlace compartido) ----------
-const params = new URLSearchParams(location.search);
-const B_EJEMPLO: Palancas = { ...PALANCAS_DEFECTO, gachaCada: 14, gachaPity: 70, adsTope: 4 };
-const desdeEnlace = [...params.keys()].some((k) => k.startsWith("a.") || k.startsWith("b."));
+// ---------- Estado ----------
 const limpiar = (pl: Palancas) => {
   for (const p of TODAS) pl[p.k] = ajustar(p, pl[p.k]);
   return pl;
 };
+const iguales = (a: Palancas, b: Palancas) => TODAS.every((p) => a[p.k] === b[p.k]);
+
 const estado = {
-  editando: "A" as Version,
-  comparar: params.get("comparar") !== "no",
-  A: limpiar(decodificar(params, "a")),
-  B: limpiar(desdeEnlace ? decodificar(params, "b") : { ...B_EJEMPLO }),
+  vista: "inicio" as Vista,
+  exp: null as Experimento | null,
+  editando: "B" as Version,
+  A: { ...PALANCAS_DEFECTO },
+  B: { ...PALANCAS_DEFECTO },
   res: null as Respuesta | null,
 };
 
-// ---------- Glosario y palancas ----------
-iniciarGlosario($("glo-lista"), $("pop"));
-$("grupos").innerHTML = htmlPalancas(false);
-$<HTMLInputElement>("comparar").checked = estado.comparar;
-
-function pintarPalancas() {
-  const ed = estado.editando, otro: Version = ed === "A" ? "B" : "A";
-  $("palancas").dataset.editando = ed;
-  $("ed-a").setAttribute("aria-pressed", String(ed === "A"));
-  $("ed-b").setAttribute("aria-pressed", String(ed === "B"));
-  $("copiar").hidden = !estado.comparar;
-  for (const p of TODAS) {
-    const v = estado[ed][p.k], vo = estado[otro][p.k];
-    $<HTMLInputElement>("in-" + p.k).value = String(v);
-    const distinto = estado.comparar && v !== vo;
-    $("out-" + p.k).innerHTML = p.fmt(v) + (distinto ? `<span class="otro">en ${otro}: ${p.fmt(vo)}</span>` : "");
-    const fila = $("row-" + p.k);
-    fila.classList.toggle("cambiada", distinto);
-    fila.querySelector("label")!.dataset.otro = otro;
-  }
-  const pl = estado[ed];
-  $("gacha-der").innerHTML = `Conseguir el premio cuesta <b class="num">${eur(costeEsperadoGacha(pl), 0)}</b> de media y, como mucho, <b class="num">${eur(pl.gachaCoste * pl.gachaPity, 0)}</b>.`;
+/** Lee la dirección: "?exp=anuncios" abre un resultado; "?ver=detalles" (o un enlace antiguo con a./b.) abre los detalles. */
+function leerUrl() {
+  const params = new URLSearchParams(location.search);
+  const exp = experimento(params.get("exp"));
+  const conPalancas = [...params.keys()].some((k) => k.startsWith("a.") || k.startsWith("b."));
+  estado.exp = exp;
+  estado.A = limpiar(decodificar(params, "a"));
+  estado.B = limpiar(decodificar(params, "b", exp ? palancasDe(exp, estado.A) : estado.A));
+  estado.editando = "B";
+  estado.vista = params.get("ver") === "detalles" || (conPalancas && !exp) ? "detalles" : exp ? "resultado" : "inicio";
 }
+
+function urlDe(vista: Vista) {
+  const p = new URLSearchParams();
+  if (vista === "inicio") return location.pathname;
+  if (vista === "detalles") p.set("ver", "detalles");
+  if (estado.exp) p.set("exp", estado.exp.id);
+  codificar(estado.A, "a", p);
+  // En un resultado basta con el experimento si el control está en su valor sugerido
+  const b = new URLSearchParams();
+  codificar(estado.B, "b", b);
+  for (const [k, v] of b) {
+    if (vista === "resultado" && estado.exp && k === "b." + estado.exp.k && Number(v) === estado.exp.valor) continue;
+    p.set(k, v);
+  }
+  return location.pathname + "?" + p.toString();
+}
+
+// ---------- Navegación entre pantallas ----------
+function ir(vista: Vista, { push = true, arriba = true } = {}) {
+  estado.vista = vista;
+  for (const v of ["inicio", "resultado", "detalles"] as Vista[]) $("v-" + v).hidden = v !== vista;
+  document.body.dataset.vista = vista;
+  if (push) history.pushState(null, "", urlDe(vista));
+  if (arriba) window.scrollTo({ top: 0 });
+  if (vista === "resultado") prepararPrueba();
+  if (vista === "detalles") {
+    // Abre los grupos de controles donde tu cambio es distinto del original
+    for (const d of document.querySelectorAll<HTMLDetailsElement>("details.grupo")) {
+      const cambiado = [...d.querySelectorAll<HTMLInputElement>("input[type=range]")].some((i) => {
+        const k = i.id.slice(3) as keyof Palancas;
+        return estado.A[k] !== estado.B[k];
+      });
+      if (cambiado) d.open = true;
+    }
+    pintarPalancas();
+  }
+  pintarTodo();
+  pedir(50);
+}
+
+window.addEventListener("popstate", () => {
+  leerUrl();
+  ir(estado.vista, { push: false });
+});
 
 // ---------- Simulación en segundo plano ----------
 const worker = new SimuladorWorker();
@@ -64,7 +102,8 @@ function pedir(runs: number) {
     if (enCurso) return pedir(runs); // espera a que termine la anterior
     enCurso = true;
     document.body.classList.add("calculando");
-    const peticion: Peticion = { id: ++ultimoId, A: { ...estado.A }, B: estado.comparar ? { ...estado.B } : null, runs };
+    const conB = estado.vista !== "inicio";
+    const peticion: Peticion = { id: ++ultimoId, A: { ...estado.A }, B: conB ? { ...estado.B } : null, runs };
     worker.postMessage(peticion);
   }, runs < 50 ? 20 : 150);
 }
@@ -75,167 +114,362 @@ worker.onmessage = (e: MessageEvent<Respuesta>) => {
   estado.res = r;
   document.body.classList.remove("calculando");
   $("estado").textContent = `Última simulación: ${r.runs} repeticiones de 10.000 jugadores durante 90 días, en ${Math.round(r.ms)} ms.`;
-  pintarResultados();
+  pintarTodo();
   if (r.runs < 50) pedir(50); // primero rápido mientras arrastras, luego la versión completa
 };
 
-// ---------- KPIs ----------
+/** Resultado listo para la pantalla actual (en inicio basta A; en las demás hace falta B). */
+function listo(): { A: ResumenVersion; B: ResumenVersion | null; dif: Respuesta["dif"] } | null {
+  const r = estado.res;
+  if (!r) return null;
+  if (estado.vista !== "inicio" && !r.B) return null;
+  return { A: r.A, B: estado.vista === "inicio" ? null : r.B, dif: r.dif };
+}
+
+function pintarTodo() {
+  const r = listo();
+  if (estado.vista === "inicio") pintarInicio(r?.A ?? null);
+  if (estado.vista === "resultado") pintarResultado();
+  if (estado.vista === "detalles") {
+    pintarPalancas();
+    pintarEtica();
+    pintarDetalles();
+  }
+}
+
+// ---------- Comparaciones comunes ----------
+const metrica = (m: Metrica): ((r: ResumenVersion) => Rango) =>
+  ({
+    arpu: (r: ResumenVersion) => r.arpu,
+    conversion: (r: ResumenVersion) => r.conversion,
+    arppu: (r: ResumenVersion) => r.arppu,
+    d1: (r: ResumenVersion) => r.retencion[0],
+    d7: (r: ResumenVersion) => r.retencion[6],
+    d30: (r: ResumenVersion) => r.retencion[29],
+  })[m];
+
+function cmp(m: Metrica, A: ResumenVersion, B: ResumenVersion, dif: Respuesta["dif"]): Comparacion {
+  return comparar(metrica(m)(A), metrica(m)(B), dif?.[m]);
+}
+
+function veredictoActual(A: ResumenVersion, B: ResumenVersion, dif: Respuesta["dif"]): Veredicto {
+  return veredicto(cmp("arpu", A, B, dif), cmp("d30", A, B, dif), agresividad(estado.A).total, agresividad(estado.B).total);
+}
+
+const ICONO: Record<Tono, string> = { verde: "✓", ambar: "!", rojo: "✕", gris: "=" };
+
+function delta(c: Comparacion) {
+  const cls = c.ruido ? "ruido" : c.d > 0 ? "up" : "down";
+  const txt = (c.d > 0 ? "+" : c.d < 0 ? "−" : "±") + Math.abs(c.d * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 }) + " %";
+  return `<span class="delta ${cls}" title="${c.ruido ? "Diferencia tan pequeña que podría ser casualidad" : "Cambio respecto al original"}">${txt}</span>`;
+}
+
+// ---------- 1. Llegada ----------
+$("experimentos").innerHTML = EXPERIMENTOS.map(
+  (e) => `<button type="button" class="exp" data-exp="${e.id}">
+    <span class="ic" aria-hidden="true">${e.icono}</span>
+    <span class="txt"><b>${e.pregunta}</b><small>${e.detalle}</small></span>
+    <span class="go" aria-hidden="true">›</span>
+  </button>`,
+).join("");
+
+function pintarInicio(A: ResumenVersion | null) {
+  document.body.classList.toggle("calculando", !A);
+  if (!A) return;
+  $("st-dinero").textContent = eur(A.arpu.p50);
+  $("st-siguen").textContent = pct(A.retencion[29].p50, 1).replace(" %", "");
+  $("st-pagan").textContent = pct(A.conversion.p50, 1).replace(" %", "");
+}
+
+$("experimentos").addEventListener("click", (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-exp]");
+  const exp = experimento(btn?.dataset.exp ?? null);
+  if (!exp) return;
+  estado.exp = exp;
+  estado.B = palancasDe(exp, estado.A);
+  estado.res = null;
+  ir("resultado");
+});
+$("ir-libre").addEventListener("click", () => {
+  estado.exp = null;
+  estado.B = { ...estado.A };
+  estado.editando = "B";
+  estado.res = null;
+  ir("detalles");
+});
+
+// ---------- 2. Resultado ----------
+function defControl() {
+  return TODAS.find((p) => p.k === estado.exp!.k)!;
+}
+
+function prepararPrueba() {
+  const exp = estado.exp;
+  if (!exp) return;
+  const def = defControl();
+  const input = $<HTMLInputElement>("r-slider");
+  Object.assign(input, { min: String(def.min), max: String(def.max), step: String(def.step) });
+  input.value = String(estado.B[exp.k]);
+  $("h-resultado").textContent = exp.pregunta;
+  $("r-control").textContent = exp.control;
+  $("r-min").textContent = def.fmt(def.min);
+  $("r-max").textContent = def.fmt(def.max);
+  const a = estado.A[exp.k];
+  $("r-antes-txt").textContent = `original: ${def.fmt(a)}`;
+  $("r-antes").style.setProperty("--pos", String((a - def.min) / (def.max - def.min)));
+  pintarPrueba();
+}
+
+function pintarPrueba() {
+  const exp = estado.exp;
+  if (!exp) return;
+  const def = defControl();
+  const a = estado.A[exp.k], b = estado.B[exp.k];
+  $("chip-a").textContent = etiquetaValor(exp.k, a);
+  $("chip-b").textContent = etiquetaValor(exp.k, b);
+  $("r-out").textContent = def.fmt(b);
+}
+
+function barras(nombre: string, que: string, c: Comparacion, a: number, b: number, fmt: (v: number) => string) {
+  const max = Math.max(a, b) || 1;
+  return `<div class="cmp-fila">
+    <div class="cmp-t"><span><b>${nombre}</b> <span class="que">${que}</span></span>${delta(c)}</div>
+    <div class="cbar a" style="--w:${(a / max) * 100}%"><span>Antes <b>${fmt(a)}</b></span></div>
+    <div class="cbar b" style="--w:${(b / max) * 100}%"><span>Con tu cambio <b>${fmt(b)}</b></span></div>
+  </div>`;
+}
+
+function pintarResultado() {
+  const exp = estado.exp;
+  if (!exp) return;
+  pintarPrueba();
+  const r = listo();
+  if (!r || !r.B) {
+    document.body.classList.add("calculando");
+    return;
+  }
+  const { A, B, dif } = r;
+  const v = veredictoActual(A, B, dif);
+  const sem = $("ver-sem");
+  sem.className = "sem " + v.tono;
+  sem.textContent = ICONO[v.tono];
+  $("ver-titulo").textContent = v.titulo;
+  $("ver-sub").textContent = v.sub;
+
+  $("ver-barras").innerHTML =
+    barras("Dinero por cada jugador", "de media, en 3 meses", cmp("arpu", A, B, dif), A.arpu.p50, B.arpu.p50, (x) => eur(x)) +
+    barras("Siguen jugando al mes", "de cada 100 que instalan", cmp("d30", A, B, dif), A.retencion[29].p50, B.retencion[29].p50, (x) => pct(x, 1).replace(" %", "")) +
+    barras("Pagan algo alguna vez", "de cada 100 que instalan", cmp("conversion", A, B, dif), A.conversion.p50, B.conversion.p50, (x) => pct(x, 2).replace(" %", ""));
+
+  const agA = agresividad(estado.A).total, agB = agresividad(estado.B).total;
+  const nA = nivelAgresividad(agA), nB = nivelAgresividad(agB);
+  $("ver-ag").innerHTML = `<span class="ag-t">¿Presiona a los jugadores para pagar? ${termino("agresividad", "(?)")}</span>
+    <span class="ag-v"><span class="pill ${nA.clase}">${nA.texto} · ${agA}</span><span aria-hidden="true">→</span><span class="pill ${nB.clase}">${nB.texto} · ${agB}</span></span>`;
+
+  $("porque").innerHTML = porQue(exp.k, { pA: estado.A, pB: estado.B, A, B, agA, agB });
+
+  if (exp.grafico === "retencion") {
+    $("r-graf-tit").textContent = "Cuánta gente sigue jugando, día a día";
+    graficos.retencion($("r-graf"), $("r-ley"), A, B, false);
+    $("r-lectura").innerHTML = `<b>Cómo leerlo:</b> cada línea es el porcentaje de jugadores que sigue jugando cada día. Si la naranja va por debajo de la verde, tu cambio hace que la gente se vaya antes.`;
+  } else {
+    $("r-graf-tit").textContent = "De dónde sale el dinero";
+    $("r-ley").innerHTML = LEYENDA_FUENTES;
+    graficos.fuentes($("r-graf"), A, B);
+    $("r-lectura").innerHTML = `<b>Cómo leerlo:</b> cada barra es todo lo que gana el juego por jugador; los colores dicen de dónde sale. Compara el color que has tocado.`;
+  }
+}
+const LEYENDA_FUENTES = `<span><i class="dot" style="background:var(--src-tienda)"></i>Tienda</span>
+  <span><i class="dot" style="background:var(--src-gacha)"></i>${termino("gacha", "Gacha")}</span>
+  <span><i class="dot" style="background:var(--src-pase)"></i>${termino("pase", "Pase")}</span>
+  <span><i class="dot" style="background:var(--src-ads)"></i>Anuncios</span>`;
+
+$<HTMLInputElement>("r-slider").addEventListener("input", (e) => {
+  if (!estado.exp) return;
+  estado.B[estado.exp.k] = Number((e.target as HTMLInputElement).value);
+  pintarPrueba();
+  actualizarUrl();
+  pedir(15);
+});
+$("volver-inicio").addEventListener("click", () => ir("inicio"));
+$("ver-detalles").addEventListener("click", () => {
+  estado.editando = "B";
+  ir("detalles");
+});
+
+// ---------- 3. Detalles ----------
+iniciarGlosario($("glo-lista"), $("pop"));
+$("grupos").innerHTML = htmlPalancas(false);
+
+/** Volver al resultado solo tiene sentido si "tu cambio" sigue siendo el del experimento. */
+function soloCambiaElExperimento() {
+  const exp = estado.exp;
+  return !!exp && TODAS.every((p) => p.k === exp.k || estado.A[p.k] === estado.B[p.k]);
+}
+
+function pintarPalancas() {
+  const ed = estado.editando, otro: Version = ed === "A" ? "B" : "A";
+  const nombre = { A: "el original", B: "tu cambio" };
+  $("palancas").dataset.editando = ed;
+  $("ed-a").setAttribute("aria-pressed", String(ed === "A"));
+  $("ed-b").setAttribute("aria-pressed", String(ed === "B"));
+  for (const p of TODAS) {
+    const v = estado[ed][p.k], vo = estado[otro][p.k];
+    $<HTMLInputElement>("in-" + p.k).value = String(v);
+    const distinto = v !== vo;
+    $("out-" + p.k).innerHTML = p.fmt(v) + (distinto ? `<span class="otro">en ${nombre[otro]}: ${p.fmt(vo)}</span>` : "");
+    const fila = $("row-" + p.k);
+    fila.classList.toggle("cambiada", distinto);
+    fila.querySelector("label")!.dataset.otro = nombre[otro];
+  }
+  const pl = estado[ed];
+  $("gacha-der").innerHTML = `Conseguir el premio cuesta <b class="num">${eur(costeEsperadoGacha(pl), 0)}</b> de media y, como mucho, <b class="num">${eur(pl.gachaCoste * pl.gachaPity, 0)}</b>.`;
+  $("det-volver").hidden = !soloCambiaElExperimento();
+}
+
 interface Kpi {
   nombre: string;
   term: string;
   sigla?: string;
   que: string;
-  get: (r: ResumenVersion) => Rango;
+  m: Metrica;
   fmt: (v: number) => string;
 }
 const KPIS_DINERO: Kpi[] = [
-  { nombre: "Ingresos por jugador", term: "arpu", que: "Lo que gana el juego, de media, por cada persona que lo instala.", get: (r) => r.arpu, fmt: (v) => eur(v) },
-  { nombre: "Jugadores que pagan", term: "conversion", que: "De cada 100 que instalan, cuántos pagan algo alguna vez.", get: (r) => r.conversion, fmt: (v) => pct(v, 2) },
-  { nombre: "Gasto de quien paga", term: "arppu", que: "Lo que gasta de media un jugador que ha pagado.", get: (r) => r.arppu, fmt: (v) => eur(v, 0) },
+  { nombre: "Dinero por jugador", term: "arpu", que: "Lo que gana el juego, de media, por cada persona que lo instala.", m: "arpu", fmt: (v) => eur(v) },
+  { nombre: "Jugadores que pagan", term: "conversion", que: "De cada 100 que instalan, cuántos pagan algo alguna vez.", m: "conversion", fmt: (v) => pct(v, 2) },
+  { nombre: "Gasto de quien paga", term: "arppu", que: "Lo que gasta de media un jugador que ha pagado.", m: "arppu", fmt: (v) => eur(v, 0) },
 ];
 const KPIS_RET: Kpi[] = [
-  { nombre: "Al día siguiente", term: "retencion", sigla: "D1", que: "Siguen jugando 1 día después de instalar.", get: (r) => r.retencion[0], fmt: (v) => pct(v, 1) },
-  { nombre: "A la semana", term: "retencion", sigla: "D7", que: "Siguen jugando 7 días después.", get: (r) => r.retencion[6], fmt: (v) => pct(v, 1) },
-  { nombre: "Al mes", term: "retencion", sigla: "D30", que: "Siguen jugando 30 días después.", get: (r) => r.retencion[29], fmt: (v) => pct(v, 2) },
+  { nombre: "Al día siguiente", term: "retencion", sigla: "D1", que: "Siguen jugando 1 día después de instalar.", m: "d1", fmt: (v) => pct(v, 1) },
+  { nombre: "A la semana", term: "retencion", sigla: "D7", que: "Siguen jugando 7 días después.", m: "d7", fmt: (v) => pct(v, 1) },
+  { nombre: "Al mes", term: "retencion", sigla: "D30", que: "Siguen jugando 30 días después.", m: "d30", fmt: (v) => pct(v, 2) },
 ];
-function delta(a: Rango, b: Rango) {
-  const { d, ruido } = comparar(a, b);
-  const cls = ruido ? "ruido" : d > 0 ? "up" : "down";
-  const txt = (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 }) + " %";
-  return `<span class="delta ${cls}" title="${ruido ? "Diferencia pequeña: podría ser casualidad" : "Diferencia de B respecto a A"}">${txt}</span>`;
-}
-function tarjetas(lista: Kpi[], A: ResumenVersion, B: ResumenVersion | null) {
+const MARCADOR: Kpi[] = [
+  { nombre: "Dinero por jugador", term: "arpu", que: "Lo que gana el juego, de media, por cada persona que lo instala.", m: "arpu", fmt: (v) => eur(v) },
+  { nombre: "Siguen al cabo de un mes", term: "retencion", sigla: "D30", que: "De cada 100 que instalan, cuántos siguen jugando a los 30 días.", m: "d30", fmt: (v) => pct(v, 1) },
+  { nombre: "Jugadores que pagan", term: "conversion", que: "De cada 100 que instalan, cuántos pagan algo alguna vez.", m: "conversion", fmt: (v) => pct(v, 2) },
+];
+
+function tarjetas(lista: Kpi[], A: ResumenVersion, B: ResumenVersion, dif: Respuesta["dif"]) {
   return lista.map((k) => {
-    const a = k.get(A), b = B && k.get(B);
+    const a = metrica(k.m)(A), b = metrica(k.m)(B);
     return `<div class="kpi">
       <span class="nombre">${k.nombre} <span class="eyebrow">${termino(k.term, k.sigla ?? GLOSARIO[k.term][0])}</span></span>
       <span class="que">${k.que}</span>
       <div class="vals">
-        <span class="v" style="color:var(--a)" title="Versión A">${k.fmt(a.p50)}</span>
-        ${b ? `<span class="vb"><span class="dot b"></span><b class="num" style="color:var(--b)">${k.fmt(b.p50)}</b>${delta(a, b)}</span>` : ""}
+        <span class="v" style="color:var(--a)" title="Original">${k.fmt(a.p50)}</span>
+        <span class="vb"><span class="dot b"></span><b class="num" style="color:var(--b)">${k.fmt(b.p50)}</b>${delta(cmp(k.m, A, B, dif))}</span>
       </div>
-      <span class="rango num">${termino("rango", "Rango probable")} de A: ${k.fmt(a.p10)} – ${k.fmt(a.p90)}</span>
+      <span class="rango num">${termino("rango", "Rango probable")} del original: ${k.fmt(a.p10)} – ${k.fmt(a.p90)}</span>
     </div>`;
   }).join("");
 }
 
-// ---------- Resumen: veredicto + marcador ----------
-const MARCADOR: Kpi[] = [
-  { nombre: "Dinero por jugador", term: "arpu", que: "Lo que gana el juego, de media, por cada persona que lo instala.", get: (r) => r.arpu, fmt: (v) => eur(v) },
-  { nombre: "Siguen al cabo de un mes", term: "retencion", sigla: "D30", que: "De cada 100 que instalan, cuántos siguen jugando a los 30 días.", get: (r) => r.retencion[29], fmt: (v) => pct(v, 1) },
-  { nombre: "Jugadores que pagan", term: "conversion", que: "De cada 100 que instalan, cuántos pagan algo alguna vez.", get: (r) => r.conversion, fmt: (v) => pct(v, 2) },
-];
-function pintarResumen(A: ResumenVersion, B: ResumenVersion | null) {
+function pintarResumen(A: ResumenVersion, B: ResumenVersion, dif: Respuesta["dif"]) {
   const el = $("resumen");
-  if (!B) {
-    el.innerHTML = `<p class="etiqueta">Resultado</p><p class="frase">Con esta configuración, el juego gana <span class="num">${eur(A.arpu.p50)}</span> por jugador y <span class="num">${pct(A.retencion[29].p50, 1)}</span> de los jugadores siguen al mes.</p>
-      <p class="sub">Activa «Comparar con B» para probar un cambio.</p>`;
+  if (iguales(estado.A, estado.B)) {
+    el.innerHTML = `<p class="etiqueta">Resultado</p><p class="frase">Aún no has cambiado nada.</p>
+      <p class="sub">Mueve cualquier control de abajo y aquí verás si tu cambio sale bien o mal frente al original.</p>`;
   } else {
-    const r = resumirComparacion(comparar(A.arpu, B.arpu), comparar(A.retencion[29], B.retencion[29]));
-    el.innerHTML = `<p class="etiqueta">Veredicto: B frente a A</p><p class="frase">${r.partes.map((p) => (p.tono ? `<span class="${p.tono}">${p.texto}</span>` : p.texto)).join("")}</p>
-      <p class="sub">${r.consejo}</p>`;
+    const v = veredictoActual(A, B, dif);
+    const r = resumirComparacion(cmp("arpu", A, B, dif), cmp("d30", A, B, dif));
+    el.innerHTML = `<div class="verd"><div class="sem ${v.tono}" aria-hidden="true">${ICONO[v.tono]}</div><div>
+      <p class="etiqueta">Tu cambio frente al original</p><p class="frase">${v.titulo}</p>
+      <p class="sub">${r.partes.map((p) => (p.tono ? `<span class="${p.tono}">${p.texto}</span>` : p.texto)).join("")}</p></div></div>`;
   }
   $("tiles").innerHTML = MARCADOR.map((k) => {
-    const a = k.get(A), b = B && k.get(B);
+    const a = metrica(k.m)(A), b = metrica(k.m)(B);
     const sigla = termino(k.term, k.sigla ?? GLOSARIO[k.term][0]);
     return `<div class="tile">
       <span class="t-lab">${k.nombre} <span class="sigla">${sigla}</span></span>
-      <div class="t-vals">${b
-        ? `<span class="t-a"><i class="dot a"></i>${k.fmt(a.p50)}</span><span class="t-flecha" aria-hidden="true">→</span><span class="t-b"><i class="dot b"></i>${k.fmt(b.p50)}</span>`
-        : `<span class="t-solo">${k.fmt(a.p50)}</span>`}</div>
-      ${b ? delta(a, b) : ""}
+      <div class="t-vals"><span class="t-a"><i class="dot a"></i>${k.fmt(a.p50)}</span><span class="t-flecha" aria-hidden="true">→</span><span class="t-b"><i class="dot b"></i>${k.fmt(b.p50)}</span></div>
+      ${delta(cmp(k.m, A, B, dif))}
       <span class="t-que">${k.que}</span>
     </div>`;
   }).join("");
 }
 
-// ---------- Agresividad ----------
 function pintarEtica() {
-  const ed = estado.editando, otro: Version = ed === "A" ? "B" : "A";
-  const ag = agresividad(estado[ed]);
+  const ag = agresividad(estado.B), agA = agresividad(estado.A).total;
   const nv = nivelAgresividad(ag.total);
-  const vOtro = estado.comparar ? agresividad(estado[otro]).total : null;
   $("etica").innerHTML = `<div class="etica">
     ${graficos.medidor(ag.total, `var(--${nv.color})`)}
     <div style="display:grid;gap:8px;min-width:0">
-      <div><span class="pill ${nv.clase}">${nv.texto}</span> <span class="estado">${ag.total} de 100 en la versión ${ed}${vOtro !== null ? ` · ${vOtro} en ${otro}` : ""}</span></div>
+      <div><span class="pill ${nv.clase}">${nv.texto}</span> <span class="estado">${ag.total} de 100 con tu cambio · ${agA} en el original</span></div>
       <div class="factores">${ag.factores.map((f) => `<div class="factor"><span>${f.nombre}</span><div class="mini"><div style="width:${f.valor * 100}%"></div></div><span class="num">${Math.round(f.peso * f.valor)}</span></div>`).join("")}</div>
     </div></div>`;
 }
 
-function pintarResultados() {
-  if (!estado.res) return;
-  const { A, B } = estado.res;
-  pintarResumen(A, B);
-  $("kpis-dinero").innerHTML = tarjetas(KPIS_DINERO, A, B);
-  $("kpis-ret").innerHTML = tarjetas(KPIS_RET, A, B);
-  $("mk-arpu").textContent = eur(A.arpu.p50);
-  $("mk-conv").textContent = pct(A.conversion.p50, 1);
-  $("mk-d30").textContent = pct(A.retencion[29].p50, 1);
+function pintarDetalles() {
+  const r = listo();
+  if (!r || !r.B) return;
+  const { A, B, dif } = r;
+  pintarResumen(A, B, dif);
+  $("kpis-dinero").innerHTML = tarjetas(KPIS_DINERO, A, B, dif);
+  $("kpis-ret").innerHTML = tarjetas(KPIS_RET, A, B, dif);
+  $("mk-arpu").textContent = eur(B.arpu.p50);
+  $("mk-conv").textContent = pct(B.conversion.p50, 1);
+  $("mk-d30").textContent = pct(B.retencion[29].p50, 1);
   graficos.retencion($("ch-ret"), $("ley-ret"), A, B);
   graficos.fuentes($("ch-fuentes"), A, B);
   graficos.quienPaga($("ch-quien"), A, B);
-  pintarEtica();
 }
 
-// ---------- Enlace compartible ----------
-function enlaceActual() {
-  const p = new URLSearchParams();
-  codificar(estado.A, "a", p);
-  if (estado.comparar) codificar(estado.B, "b", p);
-  else p.set("comparar", "no");
-  const q = p.toString();
-  return location.origin + location.pathname + (q ? "?" + q : "");
-}
-let urlPendiente: number | null = null;
-function actualizarUrl() {
-  if (urlPendiente !== null) clearTimeout(urlPendiente);
-  urlPendiente = window.setTimeout(() => history.replaceState(null, "", enlaceActual()), 400);
-}
+// Pestañas
+document.querySelector(".tabs")!.addEventListener("click", (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-tab]");
+  if (!btn) return;
+  for (const b of document.querySelectorAll<HTMLElement>(".tabs [data-tab]")) b.setAttribute("aria-selected", String(b === btn));
+  for (const p of document.querySelectorAll<HTMLElement>("[data-panel]")) p.hidden = p.dataset.panel !== btn.dataset.tab;
+  pintarDetalles(); // los gráficos se dibujan con el ancho real del panel visible
+});
 
-// ---------- Eventos ----------
-function alCambiar(runs: number) {
-  pintarPalancas();
-  pintarEtica();
-  actualizarUrl();
-  pedir(runs);
-}
+// Controles
 for (const p of TODAS) {
   const input = $<HTMLInputElement>("in-" + p.k);
   input.addEventListener("input", () => {
     estado[estado.editando][p.k] = Number(input.value);
-    alCambiar(15);
+    pintarPalancas();
+    pintarEtica();
+    actualizarUrl();
+    pedir(15);
   });
 }
 const editar = (v: Version) => {
   estado.editando = v;
   pintarPalancas();
-  pintarEtica();
 };
 $("ed-a").addEventListener("click", () => editar("A"));
-$("ed-b").addEventListener("click", () => {
-  if (!estado.comparar) {
-    estado.comparar = true;
-    $<HTMLInputElement>("comparar").checked = true;
-    alCambiar(50);
-  }
-  editar("B");
-});
-$<HTMLInputElement>("comparar").addEventListener("change", (e) => {
-  estado.comparar = (e.target as HTMLInputElement).checked;
-  if (!estado.comparar) estado.editando = "A";
-  alCambiar(50);
-});
+$("ed-b").addEventListener("click", () => editar("B"));
 $("copiar").addEventListener("click", () => {
   estado.B = { ...estado.A };
-  alCambiar(50);
+  pintarPalancas();
+  pintarEtica();
+  actualizarUrl();
+  pedir(50);
 });
+$("det-volver").addEventListener("click", () => ir("resultado"));
+$("det-inicio").addEventListener("click", () => {
+  estado.A = { ...PALANCAS_DEFECTO };
+  estado.B = { ...PALANCAS_DEFECTO };
+  estado.exp = null;
+  estado.res = null;
+  ir("inicio");
+});
+
+// ---------- Enlace compartible ----------
+let urlPendiente: number | null = null;
+function actualizarUrl() {
+  if (urlPendiente !== null) clearTimeout(urlPendiente);
+  urlPendiente = window.setTimeout(() => history.replaceState(null, "", urlDe(estado.vista)), 400);
+}
 $("compartir").addEventListener("click", async () => {
-  const url = enlaceActual();
+  const url = location.origin + urlDe(estado.vista);
   const aviso = $("aviso-copia");
   try {
     await navigator.clipboard.writeText(url);
-    aviso.textContent = "Enlace copiado. Quien lo abra verá estas mismas versiones A y B.";
+    aviso.textContent = "Enlace copiado. Quien lo abra verá esta misma comparación.";
   } catch {
     aviso.textContent = "No se pudo copiar automáticamente. Copia la dirección de la barra del navegador.";
   }
@@ -243,12 +477,24 @@ $("compartir").addEventListener("click", async () => {
   $("compartir").textContent = "Copiado";
   setTimeout(() => ($("compartir").textContent = "Copiar enlace"), 2000);
 });
+
+// ---------- Barra superior ----------
+$("ir-inicio-marca").addEventListener("click", () => ir("inicio"));
+for (const a of document.querySelectorAll<HTMLAnchorElement>("[data-abrir]")) {
+  a.addEventListener("click", (e) => {
+    e.preventDefault();
+    const d = $<HTMLDetailsElement>(a.dataset.abrir!);
+    d.open = true;
+    d.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
 let rz: number | null = null;
 window.addEventListener("resize", () => {
   if (rz !== null) clearTimeout(rz);
-  rz = window.setTimeout(() => estado.res && graficos.retencion($("ch-ret"), $("ley-ret"), estado.res.A, estado.res.B), 100);
+  rz = window.setTimeout(pintarTodo, 100);
 });
 
-pintarPalancas();
-pintarEtica();
-pedir(50);
+// ---------- Arranque ----------
+leerUrl();
+ir(estado.vista, { push: false, arriba: false });

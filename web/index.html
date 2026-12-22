@@ -15,65 +15,167 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 </head>
 <body>
-<header class="hero">
-  <div class="hero-in">
-    <div class="eyebrow">Diseño de juegos · Monetización · Data science</div>
-    <h1>¿Qué le pasa a un juego gratuito si cambias cómo gana dinero?</h1>
-    <p class="intro">Los juegos <button class="term" data-g="f2p">free-to-play</button> se descargan gratis y ganan dinero con compras y anuncios. Prueba un cambio de diseño y mira qué harían <strong>10.000 jugadores virtuales</strong> durante 3 meses.</p>
-    <ol class="pasos">
-      <li><span class="n">1</span><span>Cambia algo en la <b class="tag-b">versión B</b></span></li>
-      <li><span class="n">2</span><span>Mira si gana o pierde frente a la <b class="tag-a">versión A</b></span></li>
-      <li><span class="n">3</span><span>¿Una palabra rara? Toca las <u class="demo-term">subrayadas</u> y verás qué significa</span></li>
-    </ol>
+<nav class="barra-sup" aria-label="Navegación">
+  <button type="button" class="marca" id="ir-inicio-marca" aria-label="Volver al inicio">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0f7b6c"/><path d="M7 23 L13 15 L18 19 L25 9" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Simulador de juegos gratuitos</span>
+  </button>
+  <div class="nav-links">
+    <a href="#como" data-abrir="como">Cómo funciona</a>
+    <a href="#glosario" data-abrir="glosario">Glosario</a>
   </div>
-</header>
+</nav>
 
-<div class="wrap">
-  <section class="marcador" aria-live="polite" aria-label="Resultado de la comparación">
-    <div id="resumen" class="veredicto"></div>
-    <div id="tiles" class="tiles"></div>
-  </section>
-
-  <div class="mini-kpis">
-    <div>Ingresos por jugador <b id="mk-arpu">–</b></div>
-    <div>Pagan <b id="mk-conv">–</b></div>
-    <div>Siguen al mes <b id="mk-d30">–</b></div>
-    <a href="#palancas">Controles ↓</a>
-  </div>
-
-  <div class="main">
-    <aside class="palancas" id="palancas" data-editando="A" aria-label="Controles de monetización">
-      <div class="pal-head">
-        <h2>Controles</h2>
-        <div class="seg" role="group" aria-label="Versión que editas">
-          <button type="button" id="ed-a" aria-pressed="true"><span class="dot a"></span>Versión A</button>
-          <button type="button" id="ed-b" aria-pressed="false"><span class="dot b"></span>Versión B</button>
-        </div>
-        <div class="pal-actions">
-          <label class="switch"><input type="checkbox" id="comparar" checked> Comparar con B</label>
-          <button type="button" class="linkbtn" id="copiar">Igualar B a A</button>
-          <button type="button" class="btn-sec" id="compartir">Copiar enlace</button>
-        </div>
+<!-- ============ 1. LLEGADA ============ -->
+<section id="v-inicio" class="vista" aria-labelledby="h-inicio">
+  <header class="hero">
+    <div class="hero-in">
+      <div class="eyebrow">Diseño de juegos · Monetización · Data science</div>
+      <h1 id="h-inicio">Diseña cómo gana dinero un juego gratis y mira qué hacen 10.000 jugadores</h1>
+      <p class="intro">Los juegos <button class="term" data-g="f2p">free-to-play</button> se descargan gratis y viven de compras y anuncios. Cada decisión cambia cuánto dinero ganan y cuánta gente se queda. Aquí puedes probarlo sin riesgo, con jugadores virtuales.</p>
+    </div>
+  </header>
+  <div class="wrap estrecho">
+    <section class="card ahora" aria-labelledby="h-ahora">
+      <div>
+        <p class="paso"><span class="n">1</span>Este es tu punto de partida</p>
+        <h2 id="h-ahora">Tu juego ahora mismo</h2>
+        <p class="explica">Un juego de ejemplo con tienda, premios al azar, pase de temporada y anuncios, con valores típicos del sector. Esto es lo que pasa en sus primeros 3 meses:</p>
       </div>
-      <div id="grupos"></div>
-    </aside>
+      <div class="stats" id="stats-ahora">
+        <div class="st"><b id="st-dinero">…</b><span>gana el juego por cada persona que lo instala</span></div>
+        <div class="st"><b id="st-siguen">…</b><span>de cada 100 siguen jugando al cabo de un mes</span></div>
+        <div class="st"><b id="st-pagan">…</b><span>de cada 100 pagan algo alguna vez</span></div>
+      </div>
+    </section>
 
-    <section class="resultados">
-      <article class="card">
-        <div class="card-h">
-          <div>
-            <h2>Cuántos siguen jugando, día a día</h2>
-            <p>Casi todos abandonan en la primera semana. El eje está comprimido (<button class="term" data-g="log">escala logarítmica</button>) para que se vea el final.</p>
+    <section class="card elegir" aria-labelledby="h-elegir">
+      <div>
+        <p class="paso"><span class="n">2</span>Ahora cambia algo</p>
+        <h2 id="h-elegir">Elige un cambio para probar</h2>
+        <p class="explica">Cada opción cambia una sola cosa del juego y vuelve a simular a los 10.000 jugadores.</p>
+      </div>
+      <div class="experimentos" id="experimentos"></div>
+      <p class="libre">¿Ya sabes de qué va? <button type="button" class="linkbtn" id="ir-libre">Prefiero tocarlo todo yo</button></p>
+    </section>
+  </div>
+</section>
+
+<!-- ============ 2. RESULTADO ============ -->
+<section id="v-resultado" class="vista" aria-labelledby="h-resultado" hidden>
+  <div class="wrap estrecho">
+    <div class="card probado">
+      <p class="paso"><span class="n">3</span>Has probado</p>
+      <h1 id="h-resultado" class="pregunta"></h1>
+      <p class="cambio"><span class="chip ca" id="chip-a"></span><span aria-hidden="true">→</span><span class="chip cb" id="chip-b"></span></p>
+    </div>
+
+    <section class="card veredicto-g" aria-live="polite" aria-labelledby="ver-titulo">
+      <div class="verd">
+        <div class="sem" id="ver-sem" aria-hidden="true"></div>
+        <div><h2 id="ver-titulo">Calculando…</h2><p id="ver-sub"></p></div>
+      </div>
+      <div class="comparativa" id="ver-barras"></div>
+      <div class="ag-linea" id="ver-ag"></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-porque">
+      <p class="etq" id="h-porque">¿Por qué?</p>
+      <p class="porque" id="porque"></p>
+      <div>
+        <p class="graf-tit" id="r-graf-tit"></p>
+        <div class="leyenda" id="r-ley"></div>
+        <div class="chart" id="r-graf"></div>
+        <p class="lectura" id="r-lectura"></p>
+      </div>
+    </section>
+
+    <section class="card prueba" aria-labelledby="h-prueba">
+      <p class="etq" id="h-prueba">Prueba tú</p>
+      <div class="pal unico" id="r-pal">
+        <label for="r-slider" id="r-control"></label>
+        <output id="r-out" for="r-slider"></output>
+        <div class="slider-wrap"><input type="range" id="r-slider"><span class="marca-antes" id="r-antes" aria-hidden="true"></span></div>
+        <span class="extremos"><span id="r-min"></span><span id="r-antes-txt"></span><span id="r-max"></span></span>
+      </div>
+      <p class="explica">Muévelo y mira cómo cambia el resultado de arriba.</p>
+    </section>
+
+    <div class="botones">
+      <button type="button" class="btn s" id="volver-inicio">← Probar otro cambio</button>
+      <button type="button" class="btn p" id="ver-detalles">Ver todos los detalles</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. DETALLES Y MODO LIBRE ============ -->
+<section id="v-detalles" class="vista" aria-labelledby="h-detalles" hidden>
+  <div class="wrap">
+    <div class="card det-cab">
+      <div>
+        <h1 id="h-detalles">Todos los detalles</h1>
+        <p>Comparando el <b class="chip ca">Original</b> con <b class="chip cb">Tu cambio</b>. Mueve cualquier control: lo que cambies se marca en naranja.</p>
+      </div>
+      <div class="det-botones">
+        <button type="button" class="btn s" id="det-volver">← Volver al resultado</button>
+        <button type="button" class="btn s" id="det-inicio">Empezar de nuevo</button>
+      </div>
+    </div>
+
+    <section class="marcador" aria-live="polite" aria-label="Resultado de la comparación">
+      <div id="resumen" class="veredicto"></div>
+      <div id="tiles" class="tiles"></div>
+    </section>
+
+    <div class="mini-kpis">
+      <div>Por jugador <b id="mk-arpu">–</b></div>
+      <div>Pagan <b id="mk-conv">–</b></div>
+      <div>Siguen al mes <b id="mk-d30">–</b></div>
+      <a href="#palancas">Controles ↓</a>
+    </div>
+
+    <div class="main">
+      <aside class="palancas" id="palancas" data-editando="B" aria-label="Controles de monetización">
+        <div class="pal-head">
+          <h2>Controles</h2>
+          <div class="seg" role="group" aria-label="Versión que editas">
+            <button type="button" id="ed-a" aria-pressed="false"><span class="dot a"></span>Original</button>
+            <button type="button" id="ed-b" aria-pressed="true"><span class="dot b"></span>Tu cambio</button>
           </div>
-          <div class="leyenda" id="ley-ret"></div>
+          <div class="pal-actions">
+            <button type="button" class="linkbtn" id="copiar">Deshacer mis cambios</button>
+            <button type="button" class="btn-sec" id="compartir">Copiar enlace</button>
+          </div>
         </div>
-        <div class="chart" id="ch-ret"></div>
-        <p class="lectura">La línea es el resultado más probable; la sombra, el <button class="term" data-g="rango">rango probable</button>. Los círculos son datos reales de juegos móviles (<button class="term" data-g="benchmark">benchmark</button>).</p>
-      </article>
+        <div id="grupos"></div>
+      </aside>
 
-      <div class="fila2">
-        <article class="card">
-          <div class="card-h"><div><h2>De dónde sale el dinero</h2><p>Lo que gana el juego por cada jugador, según el tipo de ingreso.</p></div></div>
+      <section class="resultados">
+        <div class="tabs" role="tablist" aria-label="Qué quieres ver">
+          <button type="button" role="tab" data-tab="jugadores" aria-selected="true">Jugadores</button>
+          <button type="button" role="tab" data-tab="dinero" aria-selected="false">Dinero</button>
+          <button type="button" role="tab" data-tab="quien" aria-selected="false">Quién paga</button>
+          <button type="button" role="tab" data-tab="etica" aria-selected="false">¿Es abusivo?</button>
+        </div>
+
+        <article class="card" data-panel="jugadores" role="tabpanel">
+          <div class="card-h">
+            <div>
+              <h2>¿Cuánta gente sigue jugando?</h2>
+              <p>Casi todos abandonan en la primera semana. El eje está comprimido (<button class="term" data-g="log">escala logarítmica</button>) para que se vea el final.</p>
+            </div>
+            <div class="leyenda" id="ley-ret"></div>
+          </div>
+          <div class="chart" id="ch-ret"></div>
+          <p class="lectura"><b>Cómo leerlo:</b> de cada 100 que instalan, unos 30 vuelven al día siguiente y menos de 2 siguen al mes. La línea es el resultado más probable; la sombra, el <button class="term" data-g="rango">rango probable</button>. Los círculos son datos reales de juegos móviles (<button class="term" data-g="benchmark">benchmark</button>).</p>
+          <div class="bloque">
+            <h3>Jugadores que se quedan <span>de cada 100 que instalan</span></h3>
+            <div class="kpis" id="kpis-ret"></div>
+          </div>
+        </article>
+
+        <article class="card" data-panel="dinero" role="tabpanel" hidden>
+          <div class="card-h"><div><h2>¿De dónde sale el dinero?</h2><p>Lo que gana el juego por cada jugador, según el tipo de ingreso.</p></div></div>
           <div class="leyenda">
             <span><i class="dot" style="background:var(--src-tienda)"></i>Tienda</span>
             <span><i class="dot" style="background:var(--src-gacha)"></i><button class="term" data-g="gacha">Gacha</button></span>
@@ -81,41 +183,36 @@
             <span><i class="dot" style="background:var(--src-ads)"></i>Anuncios</span>
           </div>
           <div class="barras" id="ch-fuentes"></div>
+          <p class="lectura"><b>Cómo leerlo:</b> cada barra es todo lo que gana el juego por jugador; los colores, de dónde sale.</p>
+          <div class="bloque">
+            <h3>Dinero <span>en los primeros 90 días</span></h3>
+            <div class="kpis" id="kpis-dinero"></div>
+          </div>
         </article>
 
-        <article class="card">
-          <div class="card-h"><div><h2>Quién paga</h2><p>Muy pocos jugadores aportan casi todo el dinero.</p></div></div>
+        <article class="card" data-panel="quien" role="tabpanel" hidden>
+          <div class="card-h"><div><h2>¿Quién paga?</h2><p>Muy pocos jugadores aportan casi todo el dinero.</p></div></div>
           <div class="quien" id="ch-quien"></div>
         </article>
-      </div>
 
-      <article class="card">
-        <div class="card-h">
-          <div>
-            <h2>¿Es una monetización agresiva?</h2>
-            <p>Avisa cuando el diseño presiona demasiado para pagar o ver anuncios.</p>
+        <article class="card" data-panel="etica" role="tabpanel" hidden>
+          <div class="card-h">
+            <div>
+              <h2>¿Es una monetización abusiva?</h2>
+              <p>Avisa cuando el diseño presiona demasiado para pagar o ver anuncios.</p>
+            </div>
           </div>
-        </div>
-        <div id="etica"></div>
-        <p class="provisional">Cálculo provisional: se ajustará con el análisis de reseñas de jugadores en Steam.</p>
-      </article>
-
-      <details class="card plegable">
-        <summary><h2>Todas las cifras</h2><span class="nota">Las seis métricas, con su rango probable</span></summary>
-        <div class="bloque">
-          <h3>Dinero <span>en los primeros 90 días</span></h3>
-          <div class="kpis" id="kpis-dinero"></div>
-        </div>
-        <div class="bloque">
-          <h3>Jugadores que se quedan <span>de cada 100 que instalan</span></h3>
-          <div class="kpis" id="kpis-ret"></div>
-        </div>
-      </details>
-    </section>
+          <div id="etica"></div>
+          <p class="provisional">Cálculo provisional: se ajustará con el análisis de reseñas de jugadores en Steam.</p>
+        </article>
+      </section>
+    </div>
   </div>
+</section>
 
-  <div class="fila2 final">
-    <details class="card plegable como">
+<div class="wrap pie-info">
+  <div class="fila2">
+    <details class="card plegable como" id="como">
       <summary><h2>Cómo funciona por dentro</h2><span class="nota">El modelo en 4 pasos</span></summary>
       <ol>
         <li>Cada jugador virtual empieza con un perfil: la mayoría nunca paga y unos pocos gastan mucho (<button class="term" data-g="segmentos">tipos de jugador</button>).</li>
@@ -135,7 +232,8 @@
   <!-- Enlaces del autor -->
   <p class="autor">Un proyecto de <strong>Ignacio Egea</strong> ·
     <a href="https://www.linkedin.com/in/nacho-egea" target="_blank" rel="noopener">LinkedIn</a> ·
-    <a href="https://web-portfolio-psi-eosin.vercel.app/" target="_blank" rel="noopener">Portfolio</a></p>
+    <a href="https://web-portfolio-psi-eosin.vercel.app/" target="_blank" rel="noopener">Portfolio</a> ·
+    <a href="https://github.com/IgnacioEgea/simulador-f2p" target="_blank" rel="noopener">Código</a></p>
   <p>El modelo, sus supuestos y las fuentes están documentados en el notebook del repositorio.</p>
   <p class="estado" id="aviso-copia" role="status"></p>
 </footer>
